@@ -637,7 +637,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4000011770460690, guid: 94ac55219936348448619e35b7d26480, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.497
+      value: -0.459
       objectReference: {fileID: 0}
     - target: {fileID: 4000011770460690, guid: 94ac55219936348448619e35b7d26480, type: 3}
       propertyPath: m_LocalPosition.y
@@ -18991,8 +18991,8 @@ MonoBehaviour:
   _whenSelect:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1577749892}
-        m_TargetAssemblyTypeName: VariableMassObjectScript, Assembly-CSharp
+      - m_Target: {fileID: 1577749903}
+        m_TargetAssemblyTypeName: VariableMassObject, Assembly-CSharp
         m_MethodName: ToggleMode
         m_Mode: 1
         m_Arguments:
@@ -19740,7 +19740,12 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1577749883}
   m_CullTransparentMesh: 1
---- !u!114 &1577749892
+--- !u!54 &1577749898 stripped
+Rigidbody:
+  m_CorrespondingSourceObject: {fileID: 845493694727590639, guid: 444ac9c9a0ce04c6ab6222120d5f985b, type: 3}
+  m_PrefabInstance: {fileID: 1828601335}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1577749903
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -19749,17 +19754,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 779833893}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 106290b53f38942499d84ee0250a3f9d, type: 3}
+  m_Script: {fileID: 11500000, guid: 4a58bf46e14c145a89cb65628c0678bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   sceneCamera: {fileID: 49670396}
   leftHand: {fileID: 1487885372}
   palm: {fileID: 633987594}
---- !u!54 &1577749898 stripped
-Rigidbody:
-  m_CorrespondingSourceObject: {fileID: 845493694727590639, guid: 444ac9c9a0ce04c6ab6222120d5f985b, type: 3}
-  m_PrefabInstance: {fileID: 1828601335}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1580520597
 GameObject:
   m_ObjectHideFlags: 0
@@ -22079,7 +22079,7 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 845493694727590634, guid: 444ac9c9a0ce04c6ab6222120d5f985b, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1577749892}
+      addedObject: {fileID: 1577749903}
   m_SourcePrefab: {fileID: 100100000, guid: 444ac9c9a0ce04c6ab6222120d5f985b, type: 3}
 --- !u!1 &1829043568
 GameObject:

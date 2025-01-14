@@ -8,13 +8,13 @@ public class MassVariableModeTextMesh : MonoBehaviour
     public GameObject cube;
 
     private int mode = 0;
-    private VariableMassObjectScript variableMass;
+    private VariableMassObject variableMass;
     private TMP_Text modeText;
 
     // Start is called before the first frame update
     void Start()
     {
-        variableMass = cube.GetComponent<VariableMassObjectScript>();
+        variableMass = cube.GetComponent<VariableMassObject>();
         modeText = GetComponentInParent<TextMeshProUGUI>();
     }
 
