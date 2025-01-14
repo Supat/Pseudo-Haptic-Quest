@@ -18,7 +18,7 @@ public class VariableMassObjectScript : MonoBehaviour
     private Quaternion originalRot;
     private Vector3 originalLocScale;
 
-    private int massVariationMode = 2;
+    private int massVariationMode = 0;
 
     void Awake()
     {
@@ -87,5 +87,30 @@ public class VariableMassObjectScript : MonoBehaviour
                 cubeRigidbody.useGravity = true;
             }
         }
+    }
+
+    public void ToggleMode()
+    {
+        cubeRigidbody.mass = 0.05f;
+        transform.localScale = originalLocScale;
+        switch (massVariationMode)
+        {
+            case 0:
+                massVariationMode = 1;
+                break;
+            case 1:
+                massVariationMode = 2;
+                break;
+            case 2:
+                massVariationMode = 0;
+                break;
+            default:
+                massVariationMode = 0;
+                break;
+        }
+    }
+
+    public int GetVariationMode() {
+        return massVariationMode;
     }
 }
