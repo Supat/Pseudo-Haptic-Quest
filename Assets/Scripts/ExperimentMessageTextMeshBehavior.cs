@@ -1,0 +1,37 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using TMPro;
+
+public class ExperimentMessageTextMeshBehavior : MonoBehaviour
+{
+    public GameObject controllerObject;
+
+    private ExperimentController controller;
+    private TMP_Text messageText;
+
+    private int experimentStage = 0;
+
+    // Start is called before the first frame update
+    void Start()
+    {
+        controller = controllerObject.GetComponent<ExperimentController>();
+        messageText = GetComponentInParent<TMP_Text>();
+    }
+
+    // Update is called once per frame
+    void Update()
+    {
+        experimentStage = controller.GetStage();
+        switch(experimentStage)
+        {
+            case 0:
+                messageText.text = "Press 'Continue' when you are ready";
+                break;
+            default:
+                messageText.text = "Error";
+                break;
+        }
+        //messageText.text = experimentStage.ToString();
+    }
+}
