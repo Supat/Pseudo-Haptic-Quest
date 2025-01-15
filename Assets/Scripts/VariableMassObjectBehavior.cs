@@ -30,7 +30,7 @@ public class VariableMassObjectBehavior : MonoBehaviour
     // Start is called before the first frame update
     void Start()
     {
-        debugText = GameObject.Find("DebugTextMesh").GetComponent<TextMeshProUGUI>();
+        //debugText = GameObject.Find("DebugTextMesh").GetComponent<TextMeshProUGUI>();
         cubeRigidbody = GetComponent<Rigidbody>();
     }
 
@@ -38,7 +38,7 @@ public class VariableMassObjectBehavior : MonoBehaviour
     void Update()
     {
         //debugText.text = "Cube position : " + transform.position;
-        debugText.text = "Cube mass : " + cubeRigidbody.mass.ToString("F2") + " kg";
+        //debugText.text = "Cube mass : " + cubeRigidbody.mass.ToString("F2") + " kg";
         float resolution = 5000;
         float maxLimit = 0.8f; // kg
         float minLimit = 0.2f; // kg

@@ -11,6 +11,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/[Demo] PseudoHapticWeightPerception.unity
     guid: 13ad1c5bcee2e40319a8b6ea0471ab40
+  - enabled: 1
+    path: Assets/Scenes/[Exp] PseudoHapticWeightPerception.unity
+    guid: be71440f9ed54491293e5d58af665480
   m_configObjects:
     Unity.XR.Oculus.Settings: {fileID: 11400000, guid: 77aff41cff5b2403da71ecb7031f88e6, type: 2}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 7bd4b9259dfc94c61b9c55aa974f809a, type: 2}
