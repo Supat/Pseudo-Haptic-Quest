@@ -18996,8 +18996,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1577749903}
-        m_TargetAssemblyTypeName: VariableMassObject, Assembly-CSharp
-        m_MethodName: ToggleMode
+        m_TargetAssemblyTypeName: VariableMassObjectBehavior, Assembly-CSharp
+        m_MethodName: SwitchBehavior
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -19758,7 +19758,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 779833893}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4a58bf46e14c145a89cb65628c0678bc, type: 3}
+  m_Script: {fileID: 11500000, guid: 106290b53f38942499d84ee0250a3f9d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   sceneCamera: {fileID: 49670396}

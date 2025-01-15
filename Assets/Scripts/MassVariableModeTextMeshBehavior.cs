@@ -3,25 +3,25 @@ using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 
-public class MassVariableModeTextMesh : MonoBehaviour
+public class MassVariableModeTextMeshBehavior : MonoBehaviour
 {
     public GameObject cube;
 
     private int mode = 0;
-    private VariableMassObject variableMass;
+    private VariableMassObjectBehavior variableMass;
     private TMP_Text modeText;
 
     // Start is called before the first frame update
     void Start()
     {
-        variableMass = cube.GetComponent<VariableMassObject>();
-        modeText = GetComponentInParent<TextMeshProUGUI>();
+        variableMass = cube.GetComponent<VariableMassObjectBehavior>();
+        modeText = GetComponentInParent<TMP_Text>();
     }
 
     // Update is called once per frame
     void Update()
     {
-        switch (variableMass.GetVariationMode())
+        switch (variableMass.GetBehaviorMode())
         {
             case 0:
                 modeText.text = "Linear";

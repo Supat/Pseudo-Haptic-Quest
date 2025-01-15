@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 
-public class VariableMassObject : MonoBehaviour
+public class VariableMassObjectBehavior : MonoBehaviour
 {
     public Camera sceneCamera;
     public OVRHand leftHand;
@@ -89,7 +89,7 @@ public class VariableMassObject : MonoBehaviour
         }
     }
 
-    public void ToggleMode()
+    public void SwitchBehavior()
     {
         cubeRigidbody.mass = 0.05f;
         transform.localScale = originalLocScale;
@@ -110,7 +110,7 @@ public class VariableMassObject : MonoBehaviour
         }
     }
 
-    public int GetVariationMode() {
+    public int GetBehaviorMode() {
         return massVariationMode;
     }
 }
