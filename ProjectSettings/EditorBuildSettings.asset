@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/Start Scene.unity
+    guid: 59e071529bae84ef49e7cd503def36ea
+  - enabled: 1
     path: Assets/Scenes/[Demo] PseudoHapticWeightPerception.unity
     guid: 13ad1c5bcee2e40319a8b6ea0471ab40
   m_configObjects:
