@@ -113,4 +113,9 @@ public class VariableMassObjectBehavior : MonoBehaviour
     public int GetBehaviorMode() {
         return massVariationMode;
     }
+
+    public void SetMass(float mass)
+    {
+        cubeRigidbody.mass = mass;
+    }
 }

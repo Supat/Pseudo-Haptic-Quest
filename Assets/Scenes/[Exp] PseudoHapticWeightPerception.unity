@@ -5977,7 +5977,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 461582397}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0.3484}
+  m_LocalPosition: {x: 0, y: 0, z: 0.503}
   m_LocalScale: {x: -0.00015, y: -0.00015, z: -0.00015}
   m_ConstrainProportionsScale: 1
   m_Children:
@@ -14508,10 +14508,13 @@ MonoBehaviour:
       m_Calls: []
   _whenSelect:
     m_PersistentCalls:
+      m_Calls: []
+  _whenUnselect:
+    m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 2011800078}
         m_TargetAssemblyTypeName: ExperimentController, Assembly-CSharp
-        m_MethodName: AdvanceStage
+        m_MethodName: RespondWeight2
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -14521,9 +14524,6 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
-  _whenUnselect:
-    m_PersistentCalls:
-      m_Calls: []
   _whenInteractorViewAdded:
     m_PersistentCalls:
       m_Calls: []
@@ -20102,10 +20102,13 @@ MonoBehaviour:
       m_Calls: []
   _whenSelect:
     m_PersistentCalls:
+      m_Calls: []
+  _whenUnselect:
+    m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 2011800078}
         m_TargetAssemblyTypeName: ExperimentController, Assembly-CSharp
-        m_MethodName: AdvanceStage
+        m_MethodName: RespondWeight1
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -20115,9 +20118,6 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
-  _whenUnselect:
-    m_PersistentCalls:
-      m_Calls: []
   _whenInteractorViewAdded:
     m_PersistentCalls:
       m_Calls: []

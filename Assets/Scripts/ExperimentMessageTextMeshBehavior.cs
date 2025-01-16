@@ -25,6 +25,9 @@ public class ExperimentMessageTextMeshBehavior : MonoBehaviour
         experimentStage = controller.GetStage();
         switch(experimentStage)
         {
+            case -1:
+                messageText.text = "Completed";
+                break;
             case 0:
                 messageText.text = "Press 'Continue' when you are ready";
                 break;
