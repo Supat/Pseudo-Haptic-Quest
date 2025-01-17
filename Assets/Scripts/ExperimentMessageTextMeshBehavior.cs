@@ -31,8 +31,23 @@ public class ExperimentMessageTextMeshBehavior : MonoBehaviour
             case 0:
                 messageText.text = "Press 'Continue' when you are ready";
                 break;
+            case 1:
+                messageText.text = "Look at your right hand and hold it leveled";
+                break;
+            case 3:
+                messageText.text = "Observe the cube in your right hand";
+                break;
+            case 4:
+                messageText.text = "Look at your right hand and hold it leveled";
+                break;
+            case 6:
+                messageText.text = "Observe the cube in your right hand";
+                break;
+            case 7:
+                messageText.text = "Which cube feels heavier?";
+                break;
             default:
-                messageText.text = "Error";
+                messageText.text = "";
                 break;
         }
         //messageText.text = experimentStage.ToString();

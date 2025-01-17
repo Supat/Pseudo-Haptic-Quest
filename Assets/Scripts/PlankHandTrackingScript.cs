@@ -20,6 +20,7 @@ public class PlankHandTrackingScript : MonoBehaviour
     private Vector3 originalPos;
     private Quaternion originalRot;
     private Rigidbody plankRigidbody;
+    private bool pinchResetEnabled = true;
 
     void Awake()
     {
@@ -51,7 +52,7 @@ public class PlankHandTrackingScript : MonoBehaviour
             isIndexFingerPinching = leftHand.GetFingerIsPinching(OVRHand.HandFinger.Index);
 
             // Proceed only if left hand is pinching
-            if (isIndexFingerPinching)
+            if (isIndexFingerPinching && pinchResetEnabled)
             {
                 // Reset the plank hand to its initial state
                 plankRigidbody.detectCollisions = false; // Disable detactCollisions so it can move through table back to position
@@ -76,5 +77,10 @@ public class PlankHandTrackingScript : MonoBehaviour
                 pivot.GetComponent<HingeJoint>().spring = spring;
            }
         }
+    }
+
+    public void DisablePinchReset()
+    {
+        pinchResetEnabled = false;
     }
 }

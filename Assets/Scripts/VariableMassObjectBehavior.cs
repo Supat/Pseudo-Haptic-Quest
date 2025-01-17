@@ -19,6 +19,7 @@ public class VariableMassObjectBehavior : MonoBehaviour
     private Vector3 originalLocScale;
 
     private int massVariationMode = 0;
+    private bool pinchResetEnabled = true;
 
     void Awake()
     {
@@ -74,7 +75,7 @@ public class VariableMassObjectBehavior : MonoBehaviour
             isIndexFingerPinching = leftHand.GetFingerIsPinching(OVRHand.HandFinger.Index);
 
             // Proceed only if left hand is pinching
-            if (isIndexFingerPinching)
+            if (isIndexFingerPinching && pinchResetEnabled)
             {
                 // Reset cube to its initial state
                 transform.position = originalPos;
@@ -117,5 +118,15 @@ public class VariableMassObjectBehavior : MonoBehaviour
     public void SetMass(float mass)
     {
         cubeRigidbody.mass = mass;
+    }
+
+    public void ResetPosition()
+    {
+        transform.position = originalPos;
+    }
+
+    public void DisablePinchReset()
+    {
+        pinchResetEnabled = false;
     }
 }

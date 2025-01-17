@@ -4,13 +4,16 @@ using UnityEngine;
 
 public class ExperimentController : MonoBehaviour
 {
-    private int numberOfTrials = 3;
+    private int numberOfTrials = 5;
     private int currentStage = 0;
     private int currentTrial = 0;
 
+    public GameObject hand;
+    private PlankHandTrackingScript handScript;
     public GameObject palm;
-
     public GameObject cube;
+    public GameObject uiCanvas;
+
     private VariableMassObjectBehavior cubeBehavior;
     private MeshRenderer cubeMeshRenderer;
 
@@ -18,17 +21,26 @@ public class ExperimentController : MonoBehaviour
     public GameObject weight1Button;
     public GameObject weight2Button;
 
+    private float stageHoldStartTime;
+    private bool holdStage = false;
+
     // Start is called before the first frame update
     void Start()
     {
         cubeBehavior = cube.GetComponent<VariableMassObjectBehavior>();
         cubeMeshRenderer = cube.GetComponent<MeshRenderer>();
 
+        handScript = hand.GetComponent<PlankHandTrackingScript>();
+        handScript.DisablePinchReset();
+
         weight1Button.SetActive(false);
         weight2Button.SetActive(false);
         continueButton.SetActive(true);
         cubeBehavior.SetMass(0.0f);
+        cubeBehavior.DisablePinchReset();
         cubeMeshRenderer.enabled = false;
+
+        stageHoldStartTime = System.DateTime.Now.TimeOfDay.Ticks;
     }
 
     // Update is called once per frame
@@ -39,23 +51,52 @@ public class ExperimentController : MonoBehaviour
             switch(currentStage)
             {
                 case 1:
-                    PresentWeightSample(0.8f);
+                    HideContinueButton();
+                    HideWeightSample();
+                    uiCanvas.SetActive(false);
+                    HoldStage(30000000f);
+                    if (!(palm.transform.rotation.eulerAngles.x >= 0 && palm.transform.rotation.eulerAngles.x <= 15))
+                    {
+                        uiCanvas.SetActive(true);
+                        ResetHoldStage();
+                    }
                     break;
                 case 2:
-                    HideWeightSample();
+                    PrepareWeightSample(0.8f);
+                    AdvanceStage();
                     break;
                 case 3:
-                    PresentWeightSample(0.2f);
+                    PresentWeightSample();
+                    HoldStage(50000000f);
                     break;
                 case 4:
                     HideWeightSample();
-                    ShowResponseButtons();
+                    uiCanvas.SetActive(false);
+                    HoldStage(30000000f);
+                    if (!(palm.transform.rotation.eulerAngles.x >= 0 && palm.transform.rotation.eulerAngles.x <= 15))
+                    {
+                        uiCanvas.SetActive(true);
+                        ResetHoldStage();
+                    }
                     break;
                 case 5:
-                    HideResponseButtons();
+                    PrepareWeightSample(0.2f);
+                    AdvanceStage();
                     break;
                 case 6:
+                    PresentWeightSample();
+                    HoldStage(50000000f);
+                    break;
+                case 7:
+                    HideWeightSample();
+                    uiCanvas.SetActive(true);
+                    ShowResponseButtons();
+                    break;
+                case 8:
+                    HideResponseButtons();
                     AdvanceTrial();
+                    break;
+                case 9:
                     break;
                 default:
                     break;
@@ -87,9 +128,14 @@ public class ExperimentController : MonoBehaviour
         currentStage += 1;
     }
 
-    public void PresentWeightSample(float mass)
+    public void PrepareWeightSample(float mass)
     {
         cubeBehavior.SetMass(mass);
+        cubeBehavior.ResetPosition();
+    }
+
+    public void PresentWeightSample()
+    {
         cubeMeshRenderer.enabled = true;
     }
 
@@ -113,9 +159,41 @@ public class ExperimentController : MonoBehaviour
         continueButton.SetActive(true);
     }
 
+    public void ShowContinueButton()
+    {
+        continueButton.SetActive(true);
+    }
+
+    public void HideContinueButton()
+    {
+        continueButton.SetActive(false);
+    }
+
     public void AdvanceTrial()
     {
-        currentStage = 0;
+        currentStage = 1;
         currentTrial += 1;
+    }
+
+    public void HoldStage(float ticks)
+    {
+        if (!holdStage)
+        {
+            holdStage = true;
+            stageHoldStartTime = System.DateTime.Now.TimeOfDay.Ticks;
+        }
+        else
+        {
+            if (System.DateTime.Now.TimeOfDay.Ticks - stageHoldStartTime >= ticks)
+            {
+                holdStage = false;
+                AdvanceStage();
+            }
+        }
+    }
+
+    public void ResetHoldStage()
+    {
+        holdStage = false;
     }
 }
