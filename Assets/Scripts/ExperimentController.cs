@@ -139,7 +139,14 @@ public class ExperimentController : MonoBehaviour
 
     public void AdvanceStage()
     {
-        currentStage += 1;
+        if (currentStage == -1)
+        {
+            Restart();
+        }
+        else
+        {
+            currentStage += 1;
+        }
     }
 
     public void RespondWeight1()
@@ -264,5 +271,20 @@ public class ExperimentController : MonoBehaviour
                 writer.WriteLine(experimentSequence[i, 0]+ ", " + experimentSequence[i, 1] + ", " + experimentSequence[i, 2]);
             }
         }
+    }
+
+    private void Restart()
+    {
+        currentTrial = 0;
+        currentStage = 0;
+        dataExported =false;
+        for (int i = 0; i < numberOfEntries; i++)
+        {
+            for (int j = 0; j < numberOfTrials; j++)
+            {
+                experimentSequence[j, i] = 0.0f;
+            }
+        }
+        GenerateExperimentSequence();
     }
 }
