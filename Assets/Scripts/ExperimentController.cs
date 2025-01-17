@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class ExperimentController : MonoBehaviour
 {
-    private int numberOfTrials = 5;
+    private int numberOfTrials = 10;
     private int currentStage = 0;
     private int currentTrial = 0;
 
@@ -24,6 +24,11 @@ public class ExperimentController : MonoBehaviour
     private float stageHoldStartTime;
     private bool holdStage = false;
 
+    private const float CONTROL_WEIGHT = 0.5f;
+    private List<float> EXPERIMENT_WEIGHT = new List<float> { 0.20f, 0.40f, 0.45f, 0.50f, 0.55f, 0.60f, 0.80f };
+    private float[,] experimentSequence;
+    private int numberOfEntries = 3;
+
     // Start is called before the first frame update
     void Start()
     {
@@ -39,6 +44,18 @@ public class ExperimentController : MonoBehaviour
         cubeBehavior.SetMass(0.0f);
         cubeBehavior.DisablePinchReset();
         cubeMeshRenderer.enabled = false;
+
+        //GenerateExperimentSequence(numberOfTrials);
+                
+        experimentSequence = new float[numberOfTrials, numberOfEntries];
+        for (int i = 0; i < numberOfEntries; i++)
+        {
+            for (int j = 0; j < numberOfTrials; j++)
+            {
+                experimentSequence[j, i] = 0.0f;
+            }
+        }
+        GenerateExperimentSequence();
 
         stageHoldStartTime = System.DateTime.Now.TimeOfDay.Ticks;
     }
@@ -62,7 +79,7 @@ public class ExperimentController : MonoBehaviour
                     }
                     break;
                 case 2:
-                    PrepareWeightSample(0.8f);
+                    PrepareWeightSample(experimentSequence[currentTrial, 0]);
                     AdvanceStage();
                     break;
                 case 3:
@@ -80,7 +97,7 @@ public class ExperimentController : MonoBehaviour
                     }
                     break;
                 case 5:
-                    PrepareWeightSample(0.2f);
+                    PrepareWeightSample(experimentSequence[currentTrial, 1]);
                     AdvanceStage();
                     break;
                 case 6:
@@ -120,11 +137,13 @@ public class ExperimentController : MonoBehaviour
 
     public void RespondWeight1()
     {
+        experimentSequence[currentTrial, 2] = 1.0f;
         currentStage += 1;
     }
 
     public void RespondWeight2()
     {
+        experimentSequence[currentTrial, 2] = 2.0f;
         currentStage += 1;
     }
 
@@ -195,5 +214,35 @@ public class ExperimentController : MonoBehaviour
     public void ResetHoldStage()
     {
         holdStage = false;
+    }
+
+    private void GenerateExperimentSequence()
+    {
+
+        // Shuffle experiment weight list
+        int count = EXPERIMENT_WEIGHT.Count;
+        int last = count - 1;
+        for (int i = 0; i < last; i++)
+        {
+            int r = UnityEngine.Random.Range(i, count);
+            float tmp = EXPERIMENT_WEIGHT[i];
+            EXPERIMENT_WEIGHT[i] = EXPERIMENT_WEIGHT[r];
+            EXPERIMENT_WEIGHT[r] = tmp;
+        }
+
+        for (int n = 0; n < numberOfTrials; n++)
+        {
+            int r = UnityEngine.Random.Range(0, 2);
+            if (r == 0)
+            {
+                experimentSequence[n, 0] = EXPERIMENT_WEIGHT[n % count];
+                experimentSequence[n, 1] = CONTROL_WEIGHT;
+            }
+            else
+            {
+                experimentSequence[n, 0] = CONTROL_WEIGHT;
+                experimentSequence[n, 1] = EXPERIMENT_WEIGHT[n % count];
+            }
+        }
     }
 }

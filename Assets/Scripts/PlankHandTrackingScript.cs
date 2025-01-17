@@ -68,7 +68,7 @@ public class PlankHandTrackingScript : MonoBehaviour
 
         if (rightHand.IsTracked)
         {
-            if (!isIndexFingerPinching)
+            if (!isIndexFingerPinching || !pinchResetEnabled)
             {
                 double relativeAngle = rightSkeleton.transform.rotation.eulerAngles.x - 360.0;
                 //debugText.text = "R Skeleton Relative Euler Angle (x) : " + relativeAngle.ToString();
