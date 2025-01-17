@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using System.IO;
 
 public class ExperimentController : MonoBehaviour
 {
@@ -28,6 +29,7 @@ public class ExperimentController : MonoBehaviour
     private List<float> EXPERIMENT_WEIGHT = new List<float> { 0.20f, 0.40f, 0.45f, 0.50f, 0.55f, 0.60f, 0.80f };
     private float[,] experimentSequence;
     private int numberOfEntries = 3;
+    private bool dataExported = false;
 
     // Start is called before the first frame update
     void Start()
@@ -44,8 +46,6 @@ public class ExperimentController : MonoBehaviour
         cubeBehavior.SetMass(0.0f);
         cubeBehavior.DisablePinchReset();
         cubeMeshRenderer.enabled = false;
-
-        //GenerateExperimentSequence(numberOfTrials);
                 
         experimentSequence = new float[numberOfTrials, numberOfEntries];
         for (int i = 0; i < numberOfEntries; i++)
@@ -58,6 +58,8 @@ public class ExperimentController : MonoBehaviour
         GenerateExperimentSequence();
 
         stageHoldStartTime = System.DateTime.Now.TimeOfDay.Ticks;
+
+        dataExported = false;
     }
 
     // Update is called once per frame
@@ -121,6 +123,11 @@ public class ExperimentController : MonoBehaviour
         }
         else
         {
+            if (!dataExported)
+            {
+                ExportExperimentData();
+                dataExported = true;
+            }
             currentStage = -1;
         }
     }
@@ -242,6 +249,19 @@ public class ExperimentController : MonoBehaviour
             {
                 experimentSequence[n, 0] = CONTROL_WEIGHT;
                 experimentSequence[n, 1] = EXPERIMENT_WEIGHT[n % count];
+            }
+        }
+    }
+
+    private void ExportExperimentData()
+    {
+        string filename = System.DateTime.Now.ToString("HH-mm-ss") + ".csv";
+        string path =Path.Combine(Application.persistentDataPath, filename); 
+        using (StreamWriter writer = new StreamWriter(path, true))
+        {
+            for (int i = 0; i < numberOfTrials; i++)
+            {
+                writer.WriteLine(experimentSequence[i, 0]+ ", " + experimentSequence[i, 1] + ", " + experimentSequence[i, 2]);
             }
         }
     }
