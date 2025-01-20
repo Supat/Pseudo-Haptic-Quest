@@ -17,6 +17,8 @@ public class VariableMassObjectBehavior : MonoBehaviour
     private Vector3 originalPos;
     private Quaternion originalRot;
     private Vector3 originalLocScale;
+    private float originalMass;
+    private float start_time;
 
     private int massVariationMode = 0;
     private bool pinchResetEnabled = true;
@@ -33,6 +35,8 @@ public class VariableMassObjectBehavior : MonoBehaviour
     {
         //debugText = GameObject.Find("DebugTextMesh").GetComponent<TextMeshProUGUI>();
         cubeRigidbody = GetComponent<Rigidbody>();
+        originalMass = cubeRigidbody.mass;
+        start_time = System.DateTime.Now.TimeOfDay.Ticks / 100000;
     }
 
     // Update is called once per frame
@@ -56,11 +60,11 @@ public class VariableMassObjectBehavior : MonoBehaviour
                 }
                 break;
             case 1:
-                newMass = (Mathf.Sin(Mathf.PI * (t) / resolution) + 1) * ((maxLimit - minLimit) / 2) + minLimit;
+                newMass = (Mathf.Sin(Mathf.PI * (t - start_time) / resolution) + 1) * ((maxLimit - minLimit) / 2) + minLimit;
                 cubeRigidbody.mass = newMass;
                 break;
             case 2:
-                newMass = (Mathf.Sin(Mathf.PI * (t) / resolution) + 1) * ((maxLimit - minLimit) / 2) + minLimit;
+                newMass = (Mathf.Sin(Mathf.PI * (t - start_time) / resolution) + 1) * ((maxLimit - minLimit) / 2) + minLimit;
                 cubeRigidbody.mass = newMass;
                 transform.localScale = originalLocScale * newMass * 1.5f;
                 break;
@@ -81,6 +85,7 @@ public class VariableMassObjectBehavior : MonoBehaviour
                 transform.position = originalPos;
                 transform.rotation = originalRot;
                 cubeRigidbody.mass = 0.05f;
+                start_time = System.DateTime.Now.TimeOfDay.Ticks / 100000;
                 cubeRigidbody.useGravity = false; // Disable useGravity so that it will stay in its initial position
             }
             else
