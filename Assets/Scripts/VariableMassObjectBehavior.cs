@@ -66,7 +66,7 @@ public class VariableMassObjectBehavior : MonoBehaviour
             case 2:
                 newMass = (Mathf.Sin(Mathf.PI * (t - start_time) / resolution) + 1) * ((maxLimit - minLimit) / 2) + minLimit;
                 cubeRigidbody.mass = newMass;
-                transform.localScale = originalLocScale * newMass * 1.5f;
+                transform.localScale = originalLocScale * Mathf.Pow(newMass, (1.0f / 3.0f));
                 break;
             default:
                 // Constant mass
