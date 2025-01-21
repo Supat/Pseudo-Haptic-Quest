@@ -693,6 +693,11 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4000011770460690, guid: 94ac55219936348448619e35b7d26480, type: 3}
   m_PrefabInstance: {fileID: 49262466}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &49262468 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1000011214320224, guid: 94ac55219936348448619e35b7d26480, type: 3}
+  m_PrefabInstance: {fileID: 49262466}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &49670394
 GameObject:
   m_ObjectHideFlags: 0
@@ -24081,7 +24086,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 845493694727590638, guid: 444ac9c9a0ce04c6ab6222120d5f985b, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.2958
+      value: -0.2953
       objectReference: {fileID: 0}
     - target: {fileID: 845493694727590638, guid: 444ac9c9a0ce04c6ab6222120d5f985b, type: 3}
       propertyPath: m_LocalPosition.z
@@ -26661,6 +26666,7 @@ MonoBehaviour:
   palm: {fileID: 633987594}
   cube: {fileID: 779833893}
   uiCanvas: {fileID: 461582397}
+  handModel: {fileID: 49262468}
   continueButton: {fileID: 1717471666}
   weight1Button: {fileID: 1543856969}
   weight2Button: {fileID: 1076539437}

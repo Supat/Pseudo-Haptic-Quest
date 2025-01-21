@@ -32,13 +32,13 @@ public class ExperimentMessageTextMeshBehavior : MonoBehaviour
                 messageText.text = "Press 'Continue' when you are ready";
                 break;
             case 1:
-                messageText.text = "Look at your right hand and hold it leveled";
+                messageText.text = "Hold your right palm up until this message disappear";
                 break;
             case 3:
                 messageText.text = "Observe the cube in your right hand";
                 break;
             case 4:
-                messageText.text = "Look at your right hand and hold it leveled";
+                messageText.text = "Hold your right palm up until this message disappear";
                 break;
             case 6:
                 messageText.text = "Observe the cube in your right hand";

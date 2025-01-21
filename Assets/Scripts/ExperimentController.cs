@@ -14,6 +14,7 @@ public class ExperimentController : MonoBehaviour
     public GameObject palm;
     public GameObject cube;
     public GameObject uiCanvas;
+    public GameObject handModel;
 
     private VariableMassObjectBehavior cubeBehavior;
     private MeshRenderer cubeMeshRenderer;
@@ -30,6 +31,9 @@ public class ExperimentController : MonoBehaviour
     private float[,] experimentSequence;
     private int numberOfEntries = 3;
     private bool dataExported = false;
+
+    private int minPalmAngle = 0;
+    private int maxPalmAngle = 15;
 
     // Start is called before the first frame update
     void Start()
@@ -72,9 +76,10 @@ public class ExperimentController : MonoBehaviour
                 case 1:
                     HideContinueButton();
                     HideWeightSample();
+                    HideHandModel();
                     uiCanvas.SetActive(false);
                     HoldStage(30000000f);
-                    if (!(palm.transform.rotation.eulerAngles.x >= 0 && palm.transform.rotation.eulerAngles.x <= 15))
+                    if (!(palm.transform.rotation.eulerAngles.x >= minPalmAngle && palm.transform.rotation.eulerAngles.x <= maxPalmAngle))
                     {
                         uiCanvas.SetActive(true);
                         ResetHoldStage();
@@ -85,14 +90,16 @@ public class ExperimentController : MonoBehaviour
                     AdvanceStage();
                     break;
                 case 3:
+                    ShowHandModel();
                     PresentWeightSample();
                     HoldStage(50000000f);
                     break;
                 case 4:
                     HideWeightSample();
+                    HideHandModel();
                     uiCanvas.SetActive(false);
                     HoldStage(30000000f);
-                    if (!(palm.transform.rotation.eulerAngles.x >= 0 && palm.transform.rotation.eulerAngles.x <= 15))
+                    if (!(palm.transform.rotation.eulerAngles.x >= minPalmAngle && palm.transform.rotation.eulerAngles.x <= maxPalmAngle))
                     {
                         uiCanvas.SetActive(true);
                         ResetHoldStage();
@@ -103,11 +110,13 @@ public class ExperimentController : MonoBehaviour
                     AdvanceStage();
                     break;
                 case 6:
+                    ShowHandModel();
                     PresentWeightSample();
                     HoldStage(50000000f);
                     break;
                 case 7:
                     HideWeightSample();
+                    HideHandModel();
                     uiCanvas.SetActive(true);
                     ShowResponseButtons();
                     break;
@@ -200,6 +209,16 @@ public class ExperimentController : MonoBehaviour
     public void HideContinueButton()
     {
         continueButton.SetActive(false);
+    }
+
+    public void HideHandModel()
+    {
+        handModel.SetActive(false);
+    }
+
+    public void ShowHandModel()
+    {
+        handModel.SetActive(true);
     }
 
     public void AdvanceTrial()
