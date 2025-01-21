@@ -23,6 +23,8 @@ public class VariableMassObjectBehavior : MonoBehaviour
     private int massVariationMode = 0;
     private bool pinchResetEnabled = true;
 
+    private bool showWeight = false;
+
     void Awake()
     {
         originalPos = transform.position;
@@ -33,7 +35,7 @@ public class VariableMassObjectBehavior : MonoBehaviour
     // Start is called before the first frame update
     void Start()
     {
-        //debugText = GameObject.Find("DebugTextMesh").GetComponent<TextMeshProUGUI>();
+        debugText = GameObject.Find("DebugTextMesh").GetComponent<TextMeshProUGUI>();
         cubeRigidbody = GetComponent<Rigidbody>();
         originalMass = cubeRigidbody.mass;
         start_time = System.DateTime.Now.TimeOfDay.Ticks / 100000;
@@ -43,7 +45,11 @@ public class VariableMassObjectBehavior : MonoBehaviour
     void Update()
     {
         //debugText.text = "Cube position : " + transform.position;
-        //debugText.text = "Cube mass : " + cubeRigidbody.mass.ToString("F2") + " kg";
+        if (showWeight)
+        {
+            debugText.text = "Cube mass : " + cubeRigidbody.mass.ToString("F2") + " kg";
+        }
+        
         float resolution = 5000;
         float maxLimit = 0.8f; // kg
         float minLimit = 0.2f; // kg
@@ -133,5 +139,11 @@ public class VariableMassObjectBehavior : MonoBehaviour
     public void DisablePinchReset()
     {
         pinchResetEnabled = false;
+    }
+
+    public void ToggleWeightDisplay()
+    {
+        showWeight = !showWeight;
+        debugText.text = "";
     }
 }
