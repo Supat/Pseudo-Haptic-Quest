@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using System.IO;
+using TMPro;
 
 public class ExperimentController : MonoBehaviour
 {
@@ -15,6 +16,9 @@ public class ExperimentController : MonoBehaviour
     public GameObject cube;
     public GameObject uiCanvas;
     public GameObject handModel;
+
+    public OVRHand rightHand;
+    public OVRSkeleton rightSkeleton;
 
     private VariableMassObjectBehavior cubeBehavior;
     private MeshRenderer cubeMeshRenderer;
@@ -32,8 +36,10 @@ public class ExperimentController : MonoBehaviour
     private int numberOfEntries = 3;
     private bool dataExported = false;
 
-    private int minPalmAngle = 0;
-    private int maxPalmAngle = 15;
+    private int minPalmAngle = 27;
+    private int maxPalmAngle = 30;
+
+    private TMP_Text debugText;
 
     // Start is called before the first frame update
     void Start()
@@ -64,11 +70,20 @@ public class ExperimentController : MonoBehaviour
         stageHoldStartTime = System.DateTime.Now.TimeOfDay.Ticks;
 
         dataExported = false;
+
+        //debugText = GameObject.Find("DebugTextMesh").GetComponent<TextMeshProUGUI>();
     }
 
     // Update is called once per frame
     void Update()
     {
+        double wristRelativeAngle = 0.0;
+        if (rightHand.IsTracked)
+        {
+            wristRelativeAngle = (rightSkeleton.transform.rotation.eulerAngles.x - 360) * -1;
+            //debugText.text = "R Skeleton Relative Euler Angle (x) : " + wristRelativeAngle.ToString("F2");
+        }
+
         if(currentTrial < numberOfTrials)
         {
             switch(currentStage)
@@ -77,54 +92,60 @@ public class ExperimentController : MonoBehaviour
                     HideContinueButton();
                     HideWeightSample();
                     HideHandModel();
-                    uiCanvas.SetActive(false);
-                    HoldStage(30000000f);
-                    if (!(palm.transform.rotation.eulerAngles.x >= minPalmAngle && palm.transform.rotation.eulerAngles.x <= maxPalmAngle))
-                    {
-                        uiCanvas.SetActive(true);
-                        ResetHoldStage();
-                    }
+                    AdvanceStage();
                     break;
                 case 2:
                     PrepareWeightSample(experimentSequence[currentTrial, 0]);
-                    AdvanceStage();
-                    break;
-                case 3:
-                    ShowHandModel();
-                    PresentWeightSample();
-                    HoldStage(50000000f);
-                    break;
-                case 4:
-                    HideWeightSample();
-                    HideHandModel();
-                    uiCanvas.SetActive(false);
-                    HoldStage(30000000f);
-                    if (!(palm.transform.rotation.eulerAngles.x >= minPalmAngle && palm.transform.rotation.eulerAngles.x <= maxPalmAngle))
+                    HoldStage(10000000f);
+                    if (!((wristRelativeAngle >= 0 && wristRelativeAngle <= 10) || (wristRelativeAngle >= 270 && wristRelativeAngle <= 360)))
                     {
-                        uiCanvas.SetActive(true);
                         ResetHoldStage();
                     }
                     break;
-                case 5:
-                    PrepareWeightSample(experimentSequence[currentTrial, 1]);
-                    AdvanceStage();
+                case 3:
+                    if (wristRelativeAngle >= minPalmAngle && wristRelativeAngle <= maxPalmAngle)
+                    {
+                        AdvanceStage();
+                    }
                     break;
-                case 6:
+                case 4:
                     ShowHandModel();
                     PresentWeightSample();
                     HoldStage(50000000f);
                     break;
+                case 5:
+                    HideWeightSample();
+                    HideHandModel();
+                    AdvanceStage();
+                    break;
+                case 6:
+                    PrepareWeightSample(experimentSequence[currentTrial, 0]);
+                    HoldStage(10000000f);
+                    if (!((wristRelativeAngle >= 0 && wristRelativeAngle <= 10) || (wristRelativeAngle >= 270 && wristRelativeAngle <= 360)))
+                    {
+                        ResetHoldStage();
+                    }
+                    break;
                 case 7:
+                    if (wristRelativeAngle >= minPalmAngle && wristRelativeAngle <= maxPalmAngle)
+                    {
+                        AdvanceStage();
+                    }
+                    break;
+                case 8:
+                    ShowHandModel();
+                    PresentWeightSample();
+                    HoldStage(50000000f);
+                    break;
+                case 9:
                     HideWeightSample();
                     HideHandModel();
                     uiCanvas.SetActive(true);
                     ShowResponseButtons();
                     break;
-                case 8:
+                case 10:
                     HideResponseButtons();
                     AdvanceTrial();
-                    break;
-                case 9:
                     break;
                 default:
                     break;
@@ -173,7 +194,7 @@ public class ExperimentController : MonoBehaviour
     public void PrepareWeightSample(float mass)
     {
         cubeBehavior.SetMass(mass);
-        cubeBehavior.ResetPosition();
+        //cubeBehavior.ResetPosition();
     }
 
     public void PresentWeightSample()
@@ -183,7 +204,7 @@ public class ExperimentController : MonoBehaviour
 
     public void HideWeightSample()
     {
-        cubeBehavior.SetMass(0.0f);
+        cubeBehavior.SetMass(1.0f);
         cubeMeshRenderer.enabled = false;
     }
 
@@ -281,7 +302,7 @@ public class ExperimentController : MonoBehaviour
 
     private void ExportExperimentData()
     {
-        string filename = System.DateTime.Now.ToString("HH-mm-ss") + ".csv";
+        string filename = System.DateTime.Now.ToString("yyyyMMddHHmmss") + ".csv";
         string path =Path.Combine(Application.persistentDataPath, filename); 
         using (StreamWriter writer = new StreamWriter(path, true))
         {

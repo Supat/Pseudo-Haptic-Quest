@@ -31,23 +31,29 @@ public class ExperimentMessageTextMeshBehavior : MonoBehaviour
             case 0:
                 messageText.text = "Press 'Continue' when you are ready";
                 break;
-            case 1:
-                messageText.text = "Hold your right palm up until this message disappear";
+            case 2:
+                messageText.text = "Level and relax your wrist";
                 break;
             case 3:
-                messageText.text = "Observe the cube in your right hand";
+                messageText.text = "Slowly flex your wrist up without moving your arm";
                 break;
             case 4:
-                messageText.text = "Hold your right palm up until this message disappear";
-                break;
-            case 6:
                 messageText.text = "Observe the cube in your right hand";
                 break;
+            case 6:
+                messageText.text = "Level and relax your wrist";
+                break;
             case 7:
+                messageText.text = "Slowly flex your wrist up without moving your arm";
+                break;
+            case 8:
+                messageText.text = "Observe the cube in your right hand";
+                break;
+            case 9:
                 messageText.text = "Which cube feels heavier?";
                 break;
             default:
-                messageText.text = "";
+                messageText.text = "Error!";
                 break;
         }
         //messageText.text = experimentStage.ToString();

@@ -3199,7 +3199,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8537330785004305945, guid: 8a9385848cb4743c598862eb6885aed2, type: 3}
       propertyPath: m_Spring.spring
-      value: 1.45
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 8537330785004305945, guid: 8a9385848cb4743c598862eb6885aed2, type: 3}
       propertyPath: m_Spring.targetPosition
@@ -14922,7 +14922,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!20 &1114040581
 Camera:
   m_ObjectHideFlags: 0
@@ -20760,7 +20760,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Debug Info
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -26667,6 +26667,8 @@ MonoBehaviour:
   cube: {fileID: 779833893}
   uiCanvas: {fileID: 461582397}
   handModel: {fileID: 49262468}
+  rightHand: {fileID: 1539071592}
+  rightSkeleton: {fileID: 1539071597}
   continueButton: {fileID: 1717471666}
   weight1Button: {fileID: 1543856969}
   weight2Button: {fileID: 1076539437}
