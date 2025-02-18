@@ -119,7 +119,7 @@ public class ExperimentController : MonoBehaviour
                     AdvanceStage();
                     break;
                 case 6:
-                    PrepareWeightSample(experimentSequence[currentTrial, 0]);
+                    PrepareWeightSample(experimentSequence[currentTrial, 1]);
                     HoldStage(10000000f);
                     if (!((wristRelativeAngle >= 0 && wristRelativeAngle <= 10) || (wristRelativeAngle >= 270 && wristRelativeAngle <= 360)))
                     {
