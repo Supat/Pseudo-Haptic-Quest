@@ -1,314 +1,294 @@
-using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
 using System.IO;
-using TMPro;
+using UnityEngine;
 
 public class ExperimentController : MonoBehaviour
 {
-    private int numberOfTrials = 10;
-    private int currentStage = 0;
-    private int currentTrial = 0;
+    public enum Stage
+    {
+        Completed = -1,
+        Ready = 0,
+        BeginTrial = 1,
+        PrepareWeight1 = 2,
+        WaitForTilt1 = 3,
+        PresentWeight1 = 4,
+        TransitionToWeight2 = 5,
+        PrepareWeight2 = 6,
+        WaitForTilt2 = 7,
+        PresentWeight2 = 8,
+        Respond = 9,
+        RecordResponse = 10
+    }
 
-    public GameObject hand;
+    private const float CONTROL_WEIGHT = 0.5f;
+    private const float NEUTRAL_MASS = 1.0f;
+    private const float WRIST_LEVEL_HOLD_SECONDS = 1.0f;
+    private const float WEIGHT_PRESENT_HOLD_SECONDS = 5.0f;
+    private const int MIN_PALM_ANGLE = 27;
+    private const int MAX_PALM_ANGLE = 30;
+    private const int WRIST_LEVEL_THRESHOLD = 10;
+    private const int DATA_COLUMNS = 3;
+
+    private static readonly float[] ExperimentWeights = { 0.20f, 0.40f, 0.45f, 0.50f, 0.55f, 0.60f, 0.80f };
+
+    [SerializeField] private GameObject hand;
+    [SerializeField] private GameObject palm;
+    [SerializeField] private GameObject cube;
+    [SerializeField] private GameObject uiCanvas;
+    [SerializeField] private GameObject handModel;
+    [SerializeField] private OVRHand rightHand;
+    [SerializeField] private OVRSkeleton rightSkeleton;
+    [SerializeField] private GameObject continueButton;
+    [SerializeField] private GameObject weight1Button;
+    [SerializeField] private GameObject weight2Button;
+
     private PlankHandTrackingScript handScript;
-    public GameObject palm;
-    public GameObject cube;
-    public GameObject uiCanvas;
-    public GameObject handModel;
-
-    public OVRHand rightHand;
-    public OVRSkeleton rightSkeleton;
-
     private VariableMassObjectBehavior cubeBehavior;
     private MeshRenderer cubeMeshRenderer;
 
-    public GameObject continueButton;
-    public GameObject weight1Button;
-    public GameObject weight2Button;
-
-    private float stageHoldStartTime;
-    private bool holdStage = false;
-
-    private const float CONTROL_WEIGHT = 0.5f;
-    private List<float> EXPERIMENT_WEIGHT = new List<float> { 0.20f, 0.40f, 0.45f, 0.50f, 0.55f, 0.60f, 0.80f };
+    private int numberOfTrials = 10;
+    private Stage currentStage = Stage.Ready;
+    private int currentTrial;
     private float[,] experimentSequence;
-    private int numberOfEntries = 3;
-    private bool dataExported = false;
+    private float stageHoldStartTime;
+    private bool holdingStage;
+    private bool dataExported;
 
-    private int minPalmAngle = 27;
-    private int maxPalmAngle = 30;
-
-    private TMP_Text debugText;
-
-    // Start is called before the first frame update
     void Start()
     {
         cubeBehavior = cube.GetComponent<VariableMassObjectBehavior>();
         cubeMeshRenderer = cube.GetComponent<MeshRenderer>();
-
         handScript = hand.GetComponent<PlankHandTrackingScript>();
+
         handScript.DisablePinchReset();
+        cubeBehavior.DisablePinchReset();
+        cubeBehavior.SetMass(0.0f);
+        cubeMeshRenderer.enabled = false;
 
         weight1Button.SetActive(false);
         weight2Button.SetActive(false);
         continueButton.SetActive(true);
-        cubeBehavior.SetMass(0.0f);
-        cubeBehavior.DisablePinchReset();
-        cubeMeshRenderer.enabled = false;
-                
-        experimentSequence = new float[numberOfTrials, numberOfEntries];
-        for (int i = 0; i < numberOfEntries; i++)
-        {
-            for (int j = 0; j < numberOfTrials; j++)
-            {
-                experimentSequence[j, i] = 0.0f;
-            }
-        }
+
+        experimentSequence = new float[numberOfTrials, DATA_COLUMNS];
         GenerateExperimentSequence();
 
-        stageHoldStartTime = System.DateTime.Now.TimeOfDay.Ticks;
-
+        stageHoldStartTime = Time.realtimeSinceStartup;
         dataExported = false;
-
-        //debugText = GameObject.Find("DebugTextMesh").GetComponent<TextMeshProUGUI>();
     }
 
-    // Update is called once per frame
     void Update()
     {
-        double wristRelativeAngle = 0.0;
+        double wristAngle = 0.0;
         if (rightHand.IsTracked)
         {
-            wristRelativeAngle = (rightSkeleton.transform.rotation.eulerAngles.x - 360) * -1;
-            //debugText.text = "R Skeleton Relative Euler Angle (x) : " + wristRelativeAngle.ToString("F2");
+            wristAngle = (rightSkeleton.transform.rotation.eulerAngles.x - 360) * -1;
         }
 
-        if(currentTrial < numberOfTrials)
-        {
-            switch(currentStage)
-            {
-                case 1:
-                    HideContinueButton();
-                    HideWeightSample();
-                    HideHandModel();
-                    AdvanceStage();
-                    break;
-                case 2:
-                    PrepareWeightSample(experimentSequence[currentTrial, 0]);
-                    HoldStage(10000000f);
-                    if (!((wristRelativeAngle >= 0 && wristRelativeAngle <= 10) || (wristRelativeAngle >= 270 && wristRelativeAngle <= 360)))
-                    {
-                        ResetHoldStage();
-                    }
-                    break;
-                case 3:
-                    if (wristRelativeAngle >= minPalmAngle && wristRelativeAngle <= maxPalmAngle)
-                    {
-                        AdvanceStage();
-                    }
-                    break;
-                case 4:
-                    ShowHandModel();
-                    PresentWeightSample();
-                    HoldStage(50000000f);
-                    break;
-                case 5:
-                    HideWeightSample();
-                    HideHandModel();
-                    AdvanceStage();
-                    break;
-                case 6:
-                    PrepareWeightSample(experimentSequence[currentTrial, 1]);
-                    HoldStage(10000000f);
-                    if (!((wristRelativeAngle >= 0 && wristRelativeAngle <= 10) || (wristRelativeAngle >= 270 && wristRelativeAngle <= 360)))
-                    {
-                        ResetHoldStage();
-                    }
-                    break;
-                case 7:
-                    if (wristRelativeAngle >= minPalmAngle && wristRelativeAngle <= maxPalmAngle)
-                    {
-                        AdvanceStage();
-                    }
-                    break;
-                case 8:
-                    ShowHandModel();
-                    PresentWeightSample();
-                    HoldStage(50000000f);
-                    break;
-                case 9:
-                    HideWeightSample();
-                    HideHandModel();
-                    uiCanvas.SetActive(true);
-                    ShowResponseButtons();
-                    break;
-                case 10:
-                    HideResponseButtons();
-                    AdvanceTrial();
-                    break;
-                default:
-                    break;
-            }
-        }
-        else
+        if (currentTrial >= numberOfTrials)
         {
             if (!dataExported)
             {
                 ExportExperimentData();
                 dataExported = true;
             }
-            currentStage = -1;
+            currentStage = Stage.Completed;
+            return;
+        }
+
+        switch (currentStage)
+        {
+            case Stage.BeginTrial:
+                HideContinueButton();
+                HideWeightSample();
+                HideHandModel();
+                AdvanceStage();
+                break;
+
+            case Stage.PrepareWeight1:
+            case Stage.PrepareWeight2:
+                int weightIndex = (currentStage == Stage.PrepareWeight1) ? 0 : 1;
+                PrepareWeightSample(experimentSequence[currentTrial, weightIndex]);
+                HoldStage(WRIST_LEVEL_HOLD_SECONDS);
+                if (!IsWristLevel(wristAngle))
+                    ResetHoldStage();
+                break;
+
+            case Stage.WaitForTilt1:
+            case Stage.WaitForTilt2:
+                if (wristAngle >= MIN_PALM_ANGLE && wristAngle <= MAX_PALM_ANGLE)
+                    AdvanceStage();
+                break;
+
+            case Stage.PresentWeight1:
+            case Stage.PresentWeight2:
+                ShowHandModel();
+                PresentWeightSample();
+                HoldStage(WEIGHT_PRESENT_HOLD_SECONDS);
+                break;
+
+            case Stage.TransitionToWeight2:
+                HideWeightSample();
+                HideHandModel();
+                AdvanceStage();
+                break;
+
+            case Stage.Respond:
+                HideWeightSample();
+                HideHandModel();
+                uiCanvas.SetActive(true);
+                ShowResponseButtons();
+                break;
+
+            case Stage.RecordResponse:
+                HideResponseButtons();
+                AdvanceTrial();
+                break;
         }
     }
 
-    public int GetStage()
+    public Stage GetStage()
     {
         return currentStage;
     }
 
     public void AdvanceStage()
     {
-        if (currentStage == -1)
-        {
+        if (currentStage == Stage.Completed)
             Restart();
-        }
         else
-        {
-            currentStage += 1;
-        }
+            currentStage = (Stage)((int)currentStage + 1);
     }
 
     public void RespondWeight1()
     {
         experimentSequence[currentTrial, 2] = 1.0f;
-        currentStage += 1;
+        currentStage = (Stage)((int)currentStage + 1);
     }
 
     public void RespondWeight2()
     {
         experimentSequence[currentTrial, 2] = 2.0f;
-        currentStage += 1;
+        currentStage = (Stage)((int)currentStage + 1);
     }
 
-    public void PrepareWeightSample(float mass)
+    private void PrepareWeightSample(float mass)
     {
         cubeBehavior.SetMass(mass);
-        //cubeBehavior.ResetPosition();
     }
 
-    public void PresentWeightSample()
+    private void PresentWeightSample()
     {
         cubeMeshRenderer.enabled = true;
     }
 
-    public void HideWeightSample()
+    private void HideWeightSample()
     {
-        cubeBehavior.SetMass(1.0f);
+        cubeBehavior.SetMass(NEUTRAL_MASS);
         cubeMeshRenderer.enabled = false;
     }
 
-    public void ShowResponseButtons()
+    private void ShowResponseButtons()
     {
         weight1Button.SetActive(true);
         weight2Button.SetActive(true);
         continueButton.SetActive(false);
     }
 
-    public void HideResponseButtons()
+    private void HideResponseButtons()
     {
         weight1Button.SetActive(false);
         weight2Button.SetActive(false);
         continueButton.SetActive(true);
     }
 
-    public void ShowContinueButton()
+    private void ShowContinueButton()
     {
         continueButton.SetActive(true);
     }
 
-    public void HideContinueButton()
+    private void HideContinueButton()
     {
         continueButton.SetActive(false);
     }
 
-    public void HideHandModel()
+    private void HideHandModel()
     {
         handModel.SetActive(false);
     }
 
-    public void ShowHandModel()
+    private void ShowHandModel()
     {
         handModel.SetActive(true);
     }
 
-    public void AdvanceTrial()
+    private void AdvanceTrial()
     {
-        currentStage = 1;
-        currentTrial += 1;
+        currentStage = Stage.BeginTrial;
+        currentTrial++;
     }
 
-    public void HoldStage(float ticks)
+    private void HoldStage(float seconds)
     {
-        if (!holdStage)
+        if (!holdingStage)
         {
-            holdStage = true;
-            stageHoldStartTime = System.DateTime.Now.TimeOfDay.Ticks;
+            holdingStage = true;
+            stageHoldStartTime = Time.realtimeSinceStartup;
         }
-        else
+        else if (Time.realtimeSinceStartup - stageHoldStartTime >= seconds)
         {
-            if (System.DateTime.Now.TimeOfDay.Ticks - stageHoldStartTime >= ticks)
-            {
-                holdStage = false;
-                AdvanceStage();
-            }
+            holdingStage = false;
+            AdvanceStage();
         }
     }
 
-    public void ResetHoldStage()
+    private void ResetHoldStage()
     {
-        holdStage = false;
+        holdingStage = false;
+    }
+
+    private bool IsWristLevel(double wristAngle)
+    {
+        return (wristAngle >= 0 && wristAngle <= WRIST_LEVEL_THRESHOLD)
+            || (wristAngle >= 270 && wristAngle <= 360);
     }
 
     private void GenerateExperimentSequence()
     {
-
-        // Shuffle experiment weight list
-        int count = EXPERIMENT_WEIGHT.Count;
-        int last = count - 1;
-        for (int i = 0; i < last; i++)
+        List<float> shuffled = new List<float>(ExperimentWeights);
+        int count = shuffled.Count;
+        for (int i = 0; i < count - 1; i++)
         {
             int r = UnityEngine.Random.Range(i, count);
-            float tmp = EXPERIMENT_WEIGHT[i];
-            EXPERIMENT_WEIGHT[i] = EXPERIMENT_WEIGHT[r];
-            EXPERIMENT_WEIGHT[r] = tmp;
+            float tmp = shuffled[i];
+            shuffled[i] = shuffled[r];
+            shuffled[r] = tmp;
         }
 
         for (int n = 0; n < numberOfTrials; n++)
         {
-            int r = UnityEngine.Random.Range(0, 2);
-            if (r == 0)
+            if (UnityEngine.Random.Range(0, 2) == 0)
             {
-                experimentSequence[n, 0] = EXPERIMENT_WEIGHT[n % count];
+                experimentSequence[n, 0] = shuffled[n % count];
                 experimentSequence[n, 1] = CONTROL_WEIGHT;
             }
             else
             {
                 experimentSequence[n, 0] = CONTROL_WEIGHT;
-                experimentSequence[n, 1] = EXPERIMENT_WEIGHT[n % count];
+                experimentSequence[n, 1] = shuffled[n % count];
             }
+            experimentSequence[n, 2] = 0.0f;
         }
     }
 
     private void ExportExperimentData()
     {
         string filename = System.DateTime.Now.ToString("yyyyMMddHHmmss") + ".csv";
-        string path =Path.Combine(Application.persistentDataPath, filename); 
+        string path = Path.Combine(Application.persistentDataPath, filename);
         using (StreamWriter writer = new StreamWriter(path, true))
         {
             for (int i = 0; i < numberOfTrials; i++)
             {
-                writer.WriteLine(experimentSequence[i, 0]+ ", " + experimentSequence[i, 1] + ", " + experimentSequence[i, 2]);
+                writer.WriteLine(experimentSequence[i, 0] + ", " + experimentSequence[i, 1] + ", " + experimentSequence[i, 2]);
             }
         }
     }
@@ -316,15 +296,9 @@ public class ExperimentController : MonoBehaviour
     private void Restart()
     {
         currentTrial = 0;
-        currentStage = 0;
-        dataExported =false;
-        for (int i = 0; i < numberOfEntries; i++)
-        {
-            for (int j = 0; j < numberOfTrials; j++)
-            {
-                experimentSequence[j, i] = 0.0f;
-            }
-        }
+        currentStage = Stage.Ready;
+        dataExported = false;
+        experimentSequence = new float[numberOfTrials, DATA_COLUMNS];
         GenerateExperimentSequence();
     }
 }

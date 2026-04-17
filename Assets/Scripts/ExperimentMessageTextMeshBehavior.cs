@@ -1,61 +1,48 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 
 public class ExperimentMessageTextMeshBehavior : MonoBehaviour
 {
-    public GameObject controllerObject;
+    [SerializeField] private GameObject controllerObject;
 
     private ExperimentController controller;
     private TMP_Text messageText;
 
-    private int experimentStage = 0;
-
-    // Start is called before the first frame update
     void Start()
     {
         controller = controllerObject.GetComponent<ExperimentController>();
         messageText = GetComponentInParent<TMP_Text>();
     }
 
-    // Update is called once per frame
     void Update()
     {
-        experimentStage = controller.GetStage();
-        switch(experimentStage)
+        ExperimentController.Stage stage = controller.GetStage();
+        switch (stage)
         {
-            case -1:
+            case ExperimentController.Stage.Completed:
                 messageText.text = "Completed";
                 break;
-            case 0:
+            case ExperimentController.Stage.Ready:
                 messageText.text = "Press 'Continue' when you are ready";
                 break;
-            case 2:
+            case ExperimentController.Stage.PrepareWeight1:
+            case ExperimentController.Stage.PrepareWeight2:
                 messageText.text = "Level and relax your wrist";
                 break;
-            case 3:
+            case ExperimentController.Stage.WaitForTilt1:
+            case ExperimentController.Stage.WaitForTilt2:
                 messageText.text = "Slowly flex your wrist up without moving your arm";
                 break;
-            case 4:
+            case ExperimentController.Stage.PresentWeight1:
+            case ExperimentController.Stage.PresentWeight2:
                 messageText.text = "Observe the cube in your right hand";
                 break;
-            case 6:
-                messageText.text = "Level and relax your wrist";
-                break;
-            case 7:
-                messageText.text = "Slowly flex your wrist up without moving your arm";
-                break;
-            case 8:
-                messageText.text = "Observe the cube in your right hand";
-                break;
-            case 9:
+            case ExperimentController.Stage.Respond:
                 messageText.text = "Which cube feels heavier?";
                 break;
             default:
-                messageText.text = "Error!";
+                messageText.text = "";
                 break;
         }
-        //messageText.text = experimentStage.ToString();
     }
 }

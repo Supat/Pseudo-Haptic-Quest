@@ -1,34 +1,24 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public class MainMenuController : MonoBehaviour
 {
-    // Start is called before the first frame update
-    void Start()
-    {
-        
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        
-    }
+    private const string DEMO_SCENE = "Scenes/[Demo] PseudoHapticWeightPerception";
+    private const string HOME_SCENE = "Scenes/Start Scene";
+    private const string EXPERIMENT_SCENE = "Scenes/[Exp] PseudoHapticWeightPerception";
 
     public void LaunchDemoScene()
     {
-        SceneManager.LoadScene (sceneName:"Scenes/[Demo] PseudoHapticWeightPerception", LoadSceneMode.Single);
+        SceneManager.LoadScene(DEMO_SCENE, LoadSceneMode.Single);
     }
 
     public void LaunchHomeScreen()
     {
-        SceneManager.LoadScene (sceneName:"Scenes/Start Scene", LoadSceneMode.Single);
+        SceneManager.LoadScene(HOME_SCENE, LoadSceneMode.Single);
     }
 
-    public void LaunchExpermentScene()
+    public void LaunchExperimentScene()
     {
-        SceneManager.LoadScene (sceneName:"Scenes/[Exp] PseudoHapticWeightPerception", LoadSceneMode.Single);
+        SceneManager.LoadScene(EXPERIMENT_SCENE, LoadSceneMode.Single);
     }
 }

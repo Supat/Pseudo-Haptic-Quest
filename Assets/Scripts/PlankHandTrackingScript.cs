@@ -1,67 +1,52 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using TMPro;
 
 public class PlankHandTrackingScript : MonoBehaviour
 {
-    public Camera sceneCamera;
-    public OVRHand leftHand;
-    public OVRHand rightHand;
-    public OVRSkeleton rightSkeleton;
+    private const float ANGLE_OFFSET = 360.0f;
 
-    public GameObject palm;
-    public GameObject pivot;
-
-    private TMP_Text debugText;
-    //private OVRBone bone;
+    [SerializeField] private Camera sceneCamera;
+    [SerializeField] private OVRHand leftHand;
+    [SerializeField] private OVRHand rightHand;
+    [SerializeField] private OVRSkeleton rightSkeleton;
+    [SerializeField] private GameObject palm;
+    [SerializeField] private GameObject pivot;
 
     private bool isIndexFingerPinching;
     private Vector3 originalPos;
     private Quaternion originalRot;
     private Rigidbody plankRigidbody;
+    private HingeJoint hingeJoint;
     private bool pinchResetEnabled = true;
 
     void Awake()
     {
         originalPos = transform.position;
-        originalRot = transform.rotation; 
+        originalRot = transform.rotation;
     }
 
-    // Start is called before the first frame update
     void Start()
     {
-        //debugText = GameObject.Find("DebugTextMesh").GetComponent<TextMeshProUGUI>();
-        //bone = rightSkeleton.GetComponent<OVRSkeleton>().Bones[11];
         plankRigidbody = palm.GetComponent<Rigidbody>();
+        hingeJoint = pivot.GetComponent<HingeJoint>();
     }
 
-    // Update is called once per frame
     void Update()
     {
-        //debugText.text = OVRSkeleton.BoneLabelFromBoneId(OVRSkeleton.SkeletonType.HandRight, bone.Id);
-        //debugText.text = OVRSkeleton.BoneLabelFromBoneId(OVRSkeleton.SkeletonType.HandRight, bone.Id) + " Euler Angles(x): " +  bone.Transform.rotation.eulerAngles.x.ToString();
-        //debugText.text = "R Skeleton Euler Angle (x) : " + rightSkeleton.transform.rotation.eulerAngles.x;
-        //debugText.text = "Spring target position : " + pivot.GetComponent<HingeJoint>().spring.targetPosition;
-        
-        //debugText.text = "Plank palm Euler Angle : " + palm.transform.rotation.eulerAngles;
-        
         if (leftHand.IsTracked)
         {
-            // Gather info whether left hand is pinching
             isIndexFingerPinching = leftHand.GetFingerIsPinching(OVRHand.HandFinger.Index);
 
-            // Proceed only if left hand is pinching
             if (isIndexFingerPinching && pinchResetEnabled)
             {
-                // Reset the plank hand to its initial state
-                plankRigidbody.detectCollisions = false; // Disable detactCollisions so it can move through table back to position
-                transform.position = transform.position;
-                transform.rotation = transform.rotation;
-                JointSpring spring = pivot.GetComponent<HingeJoint>().spring;
+                plankRigidbody.detectCollisions = false;
+                transform.position = originalPos;
+                transform.rotation = originalRot;
+                JointSpring spring = hingeJoint.spring;
                 spring.targetPosition = 0.0f;
-                pivot.GetComponent<HingeJoint>().spring = spring;
-            } else {
+                hingeJoint.spring = spring;
+            }
+            else
+            {
                 plankRigidbody.detectCollisions = true;
             }
         }
@@ -70,12 +55,11 @@ public class PlankHandTrackingScript : MonoBehaviour
         {
             if (!isIndexFingerPinching || !pinchResetEnabled)
             {
-                double relativeAngle = rightSkeleton.transform.rotation.eulerAngles.x - 360.0;
-                //debugText.text = "R Skeleton Relative Euler Angle (x) : " + relativeAngle.ToString();
-                JointSpring spring = pivot.GetComponent<HingeJoint>().spring;
-                spring.targetPosition = (float)relativeAngle;
-                pivot.GetComponent<HingeJoint>().spring = spring;
-           }
+                float relativeAngle = rightSkeleton.transform.rotation.eulerAngles.x - ANGLE_OFFSET;
+                JointSpring spring = hingeJoint.spring;
+                spring.targetPosition = relativeAngle;
+                hingeJoint.spring = spring;
+            }
         }
     }
 

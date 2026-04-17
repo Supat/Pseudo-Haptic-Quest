@@ -1,128 +1,114 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 
 public class VariableMassObjectBehavior : MonoBehaviour
 {
-    public Camera sceneCamera;
-    public OVRHand leftHand;
+    private const float OSCILLATION_HALF_PERIOD = 50f;
+    private const float MAX_MASS = 0.8f;
+    private const float MIN_MASS = 0.2f;
+    private const float MASS_INCREMENT_RATE = 0.02f;
+    private const float RESET_MASS = 0.05f;
+    private const int MODE_COUNT = 3;
 
-    public GameObject palm;
+    [SerializeField] private Camera sceneCamera;
+    [SerializeField] private OVRHand leftHand;
+    [SerializeField] private GameObject palm;
 
     private bool isIndexFingerPinching;
-
     private Rigidbody cubeRigidbody;
     private TMP_Text debugText;
     private Vector3 originalPos;
     private Quaternion originalRot;
-    private Vector3 originalLocScale;
-    private float originalMass;
-    private float start_time;
+    private Vector3 originalLocalScale;
+    private float startTime;
 
-    private int massVariationMode = 0;
+    private int massVariationMode;
     private bool pinchResetEnabled = true;
-
-    private bool showWeight = false;
+    private bool showWeight;
 
     void Awake()
     {
         originalPos = transform.position;
-        originalRot = transform.rotation; 
-        originalLocScale = transform.localScale;
+        originalRot = transform.rotation;
+        originalLocalScale = transform.localScale;
     }
 
-    // Start is called before the first frame update
     void Start()
     {
         debugText = GameObject.Find("DebugTextMesh").GetComponent<TextMeshProUGUI>();
         cubeRigidbody = GetComponent<Rigidbody>();
-        originalMass = cubeRigidbody.mass;
-        start_time = System.DateTime.Now.TimeOfDay.Ticks / 100000;
+        startTime = Time.realtimeSinceStartup;
     }
 
-    // Update is called once per frame
     void Update()
     {
-        //debugText.text = "Cube position : " + transform.position;
         if (showWeight)
         {
             debugText.text = "Cube mass : " + cubeRigidbody.mass.ToString("F2") + " kg";
         }
-        
-        float resolution = 5000;
-        float maxLimit = 0.8f; // kg
-        float minLimit = 0.2f; // kg
-        float newMass = 0;
-        //float t = System.DateTime.Now.TimeOfDay.Ticks / 10000000;
-        float t = System.DateTime.Now.TimeOfDay.Ticks / 100000;
-        switch(massVariationMode)
+
+        UpdateMass();
+        HandlePinchReset();
+    }
+
+    private void UpdateMass()
+    {
+        float t = Time.realtimeSinceStartup;
+        switch (massVariationMode)
         {
             case 0:
                 if (palm.transform.rotation.eulerAngles.x >= 0 && palm.transform.rotation.eulerAngles.x <= 90)
                 {
-                    // Increase mass of the cube rigidbody by 0.02 kg. per second
-                    cubeRigidbody.mass = cubeRigidbody.mass + (0.02f * Time.deltaTime);
+                    cubeRigidbody.mass += MASS_INCREMENT_RATE * Time.deltaTime;
                 }
                 break;
             case 1:
-                newMass = (Mathf.Sin(Mathf.PI * (t - start_time) / resolution) + 1) * ((maxLimit - minLimit) / 2) + minLimit;
-                cubeRigidbody.mass = newMass;
-                break;
             case 2:
-                newMass = (Mathf.Sin(Mathf.PI * (t - start_time) / resolution) + 1) * ((maxLimit - minLimit) / 2) + minLimit;
+                float newMass = CalculateOscillatingMass(t);
                 cubeRigidbody.mass = newMass;
-                transform.localScale = originalLocScale * Mathf.Pow(newMass, (1.0f / 3.0f));
-                break;
-            default:
-                // Constant mass
+                if (massVariationMode == 2)
+                {
+                    transform.localScale = originalLocalScale * Mathf.Pow(newMass, 1f / 3f);
+                }
                 break;
         }
+    }
 
-        if (leftHand.IsTracked)
+    private float CalculateOscillatingMass(float t)
+    {
+        float halfRange = (MAX_MASS - MIN_MASS) / 2f;
+        return (Mathf.Sin(Mathf.PI * (t - startTime) / OSCILLATION_HALF_PERIOD) + 1) * halfRange + MIN_MASS;
+    }
+
+    private void HandlePinchReset()
+    {
+        if (!leftHand.IsTracked) return;
+
+        isIndexFingerPinching = leftHand.GetFingerIsPinching(OVRHand.HandFinger.Index);
+
+        if (isIndexFingerPinching && pinchResetEnabled)
         {
-            // Gather info whether left hand is pinching
-            isIndexFingerPinching = leftHand.GetFingerIsPinching(OVRHand.HandFinger.Index);
-
-            // Proceed only if left hand is pinching
-            if (isIndexFingerPinching && pinchResetEnabled)
-            {
-                // Reset cube to its initial state
-                transform.position = originalPos;
-                transform.rotation = originalRot;
-                cubeRigidbody.mass = 0.05f;
-                start_time = System.DateTime.Now.TimeOfDay.Ticks / 100000;
-                cubeRigidbody.useGravity = false; // Disable useGravity so that it will stay in its initial position
-            }
-            else
-            {
-                cubeRigidbody.useGravity = true;
-            }
+            transform.position = originalPos;
+            transform.rotation = originalRot;
+            cubeRigidbody.mass = RESET_MASS;
+            startTime = Time.realtimeSinceStartup;
+            cubeRigidbody.useGravity = false;
+        }
+        else
+        {
+            cubeRigidbody.useGravity = true;
         }
     }
 
     public void SwitchBehavior()
     {
-        cubeRigidbody.mass = 0.05f;
-        transform.localScale = originalLocScale;
-        switch (massVariationMode)
-        {
-            case 0:
-                massVariationMode = 1;
-                break;
-            case 1:
-                massVariationMode = 2;
-                break;
-            case 2:
-                massVariationMode = 0;
-                break;
-            default:
-                massVariationMode = 0;
-                break;
-        }
+        cubeRigidbody.mass = RESET_MASS;
+        transform.localScale = originalLocalScale;
+        massVariationMode = (massVariationMode + 1) % MODE_COUNT;
     }
 
-    public int GetBehaviorMode() {
+    public int GetBehaviorMode()
+    {
         return massVariationMode;
     }
 
