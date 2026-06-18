@@ -38,14 +38,21 @@ public class TcpWristAngleSource : WristAngleSource
     [SerializeField] private bool logStatus = true;
     [Tooltip("Log the latest received wrist angle every frame. Verbose - for debugging the feed.")]
     [SerializeField] private bool logAngle = false;
+    [Tooltip("Log every raw JSON frame as it arrives off the socket. Very verbose - for debugging the feed rate or intermittent malformed frames.")]
+    [SerializeField] private bool logRawFrames = false;
 
     private const string LogTag = "[WristTCP]";
+    // Test broadcasts label the wrist "demo"; treat it as the right wrist.
+    private const string DemoSide = "demo";
+    private const string RightSide = "right";
 
     private Thread worker;
     private TcpClient client;
     private volatile bool running;
     private volatile float latestAngle;
     private long lastSampleTicks;
+    private bool loggedFirstFrame;
+    private bool warnedNoMatch;
 
     public override bool IsTracked
     {
@@ -94,6 +101,8 @@ public class TcpWristAngleSource : WristAngleSource
                 Log($"Connecting to {host}:{port} ...");
                 client.Connect(host, port);
                 Log($"Connected to {host}:{port}. Reading '{side}' wrist.");
+                loggedFirstFrame = false;
+                warnedNoMatch = false;
                 using (StreamReader reader = new StreamReader(client.GetStream()))
                 {
                     while (running)
@@ -104,7 +113,15 @@ public class TcpWristAngleSource : WristAngleSource
                             Log($"Connection to {host}:{port} closed by the remote end.");
                             break;
                         }
-                        if (line.Length > 0) ParseAndStore(line);
+                        if (line.Length == 0) continue;
+                        if (!loggedFirstFrame)
+                        {
+                            loggedFirstFrame = true;
+                            Log($"First frame received: {line}");
+                        }
+                        if (logRawFrames)
+                            Debug.Log($"{LogTag} raw: {line}");
+                        ParseAndStore(line);
                     }
                 }
             }
@@ -142,18 +159,45 @@ public class TcpWristAngleSource : WristAngleSource
     {
         WristFrame frame;
         try { frame = JsonUtility.FromJson<WristFrame>(line); }
-        catch (Exception) { return; }                       // skip malformed frames
+        catch (Exception e)
+        {
+            if (!warnedNoMatch)
+            {
+                warnedNoMatch = true;
+                LogWarning($"Could not parse frame as JSON ({e.Message}). Raw: {line}");
+            }
+            return;
+        }
 
-        if (frame == null || frame.wrists == null) return;
+        if (frame == null || frame.wrists == null || frame.wrists.Length == 0)
+        {
+            if (!warnedNoMatch)
+            {
+                warnedNoMatch = true;
+                LogWarning($"Frame has no 'wrists' array (JsonUtility may not match the format). Raw: {line}");
+            }
+            return;
+        }
 
         foreach (WristSample sample in frame.wrists)
         {
-            if (sample != null && sample.side == side)
+            if (sample == null) continue;
+            // A "demo" sample (test broadcast) counts as the right wrist.
+            string sampleSide = (sample.side == DemoSide) ? RightSide : sample.side;
+            if (sampleSide == side)
             {
                 latestAngle = sample.angle_deg;
                 Interlocked.Exchange(ref lastSampleTicks, DateTime.UtcNow.Ticks);
                 return;
             }
+        }
+
+        // Parsed fine, but no entry for the configured side.
+        if (!warnedNoMatch)
+        {
+            warnedNoMatch = true;
+            string sidesPresent = string.Join(", ", System.Array.ConvertAll(frame.wrists, w => w?.side ?? "null"));
+            LogWarning($"No '{side}' wrist in frame; sides present: [{sidesPresent}]. Check the 'side' field.");
         }
     }
 
