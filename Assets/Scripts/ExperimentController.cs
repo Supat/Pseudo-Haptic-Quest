@@ -36,8 +36,7 @@ public class ExperimentController : MonoBehaviour
     [SerializeField] private GameObject cube;
     [SerializeField] private GameObject uiCanvas;
     [SerializeField] private GameObject handModel;
-    [SerializeField] private OVRHand rightHand;
-    [SerializeField] private OVRSkeleton rightSkeleton;
+    [SerializeField] private WristAngleSource wristSource;
     [SerializeField] private GameObject continueButton;
     [SerializeField] private GameObject weight1Button;
     [SerializeField] private GameObject weight2Button;
@@ -79,9 +78,9 @@ public class ExperimentController : MonoBehaviour
     void Update()
     {
         double wristAngle = 0.0;
-        if (rightHand.IsTracked)
+        if (wristSource.IsTracked)
         {
-            wristAngle = (rightSkeleton.transform.rotation.eulerAngles.x - 360) * -1;
+            wristAngle = (wristSource.WristAngleX - 360) * -1;
         }
 
         if (currentTrial >= numberOfTrials)

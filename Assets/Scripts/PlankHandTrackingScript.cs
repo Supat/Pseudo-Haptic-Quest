@@ -6,8 +6,7 @@ public class PlankHandTrackingScript : MonoBehaviour
 
     [SerializeField] private Camera sceneCamera;
     [SerializeField] private OVRHand leftHand;
-    [SerializeField] private OVRHand rightHand;
-    [SerializeField] private OVRSkeleton rightSkeleton;
+    [SerializeField] private WristAngleSource wristSource;
     [SerializeField] private GameObject palm;
     [SerializeField] private GameObject pivot;
 
@@ -32,7 +31,7 @@ public class PlankHandTrackingScript : MonoBehaviour
 
     void Update()
     {
-        if (leftHand.IsTracked)
+        if (leftHand != null && leftHand.IsTracked)
         {
             isIndexFingerPinching = leftHand.GetFingerIsPinching(OVRHand.HandFinger.Index);
 
@@ -51,11 +50,11 @@ public class PlankHandTrackingScript : MonoBehaviour
             }
         }
 
-        if (rightHand.IsTracked)
+        if (wristSource.IsTracked)
         {
             if (!isIndexFingerPinching || !pinchResetEnabled)
             {
-                float relativeAngle = rightSkeleton.transform.rotation.eulerAngles.x - ANGLE_OFFSET;
+                float relativeAngle = wristSource.WristAngleX - ANGLE_OFFSET;
                 JointSpring spring = hingeJoint.spring;
                 spring.targetPosition = relativeAngle;
                 hingeJoint.spring = spring;

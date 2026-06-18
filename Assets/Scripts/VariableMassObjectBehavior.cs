@@ -82,7 +82,7 @@ public class VariableMassObjectBehavior : MonoBehaviour
 
     private void HandlePinchReset()
     {
-        if (!leftHand.IsTracked) return;
+        if (leftHand == null || !leftHand.IsTracked) return;
 
         isIndexFingerPinching = leftHand.GetFingerIsPinching(OVRHand.HandFinger.Index);
 
