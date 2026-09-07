@@ -65,7 +65,9 @@ public class TcpWristAngleSource : WristAngleSource
         }
     }
 
-    public override float WristAngleX => latestAngle;
+    // Convert the incoming angle into Unity's Euler convention so consumers see
+    // the same normalized [0, 360) x value that OVRSkeleton.eulerAngles.x reports.
+    public override float WristAngleX => Quaternion.Euler(latestAngle, 0f, 0f).eulerAngles.x;
 
     void OnEnable()
     {

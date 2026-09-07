@@ -54,7 +54,8 @@ public class PlankHandTrackingScript : MonoBehaviour
         {
             if (!isIndexFingerPinching || !pinchResetEnabled)
             {
-                float relativeAngle = wristSource.WristAngleX - ANGLE_OFFSET;
+                float relativeAngle = wristSource.WristAngleX;
+                Debug.Log($"[Plank] relativeAngle = {relativeAngle:0.0}");
                 JointSpring spring = hingeJoint.spring;
                 spring.targetPosition = relativeAngle;
                 hingeJoint.spring = spring;
