@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using System;
 using UnityEngine;
 
 /// <summary>
@@ -44,10 +44,10 @@ public class ButtonBoxInput : MonoBehaviour
     [Tooltip("Log every accepted or ignored button press.")]
     [SerializeField] private bool logPresses = true;
 
-    /// <summary>Timestamps (Time.realtimeSinceStartup) of every scanner trigger seen this session.</summary>
-    public IReadOnlyList<float> TriggerTimes => triggerTimes;
+    /// <summary>Raised with Time.realtimeSinceStartup whenever a scanner trigger key arrives.</summary>
+    public event Action<float> TriggerReceived;
 
-    private readonly List<float> triggerTimes = new List<float>();
+    private int triggerCount;
 
     void Awake()
     {
@@ -64,9 +64,10 @@ public class ButtonBoxInput : MonoBehaviour
         if (AnyKeyDown(triggerKeys))
         {
             float t = Time.realtimeSinceStartup;
-            triggerTimes.Add(t);
+            triggerCount++;
             if (logTriggers)
-                Debug.Log($"{LogTag} scanner trigger at {t:0.000}s (#{triggerTimes.Count})");
+                Debug.Log($"{LogTag} scanner trigger at {t:0.000}s (#{triggerCount})");
+            TriggerReceived?.Invoke(t);
         }
 
         ExperimentController.Stage stage = experiment.GetStage();

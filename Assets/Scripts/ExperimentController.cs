@@ -28,6 +28,8 @@ public class ExperimentController : MonoBehaviour
     private const int MAX_PALM_ANGLE = 30;
     private const int WRIST_LEVEL_THRESHOLD = 10;
     private const int DATA_COLUMNS = 3;
+    private const int TIME_COLUMNS = 4;   // trial start, weight 1 shown, weight 2 shown, response
+    private const float TIME_UNSET = -1f;
 
     private static readonly float[] ExperimentWeights = { 0.20f, 0.40f, 0.45f, 0.50f, 0.55f, 0.60f, 0.80f };
 
@@ -40,6 +42,9 @@ public class ExperimentController : MonoBehaviour
     [SerializeField] private GameObject continueButton;
     [SerializeField] private GameObject weight1Button;
     [SerializeField] private GameObject weight2Button;
+    [Header("Scanner sync (optional)")]
+    [Tooltip("When assigned, the scene waits for the scanner's first trigger (session t = 0) before showing Continue; the exported CSV then carries timestamps relative to that trigger.")]
+    [SerializeField] private ScannerSync scannerSync;
 
     private PlankHandTrackingScript handScript;
     private VariableMassObjectBehavior cubeBehavior;
@@ -49,6 +54,8 @@ public class ExperimentController : MonoBehaviour
     private Stage currentStage = Stage.Ready;
     private int currentTrial;
     private float[,] experimentSequence;
+    private float[,] trialTimes;
+    private bool waitingForScanner;
     private float stageHoldStartTime;
     private bool holdingStage;
     private bool dataExported;
@@ -70,9 +77,23 @@ public class ExperimentController : MonoBehaviour
 
         experimentSequence = new float[numberOfTrials, DATA_COLUMNS];
         GenerateExperimentSequence();
+        ResetTrialTimes();
+        BeginWaitingForScanner();
 
         stageHoldStartTime = Time.realtimeSinceStartup;
         dataExported = false;
+    }
+
+    /// <summary>True while the session is waiting for the scanner's first trigger (Continue is hidden).</summary>
+    public bool IsWaitingForScanner => waitingForScanner;
+
+    // With a ScannerSync assigned, hide Continue until the first trigger arrives.
+    private void BeginWaitingForScanner()
+    {
+        if (scannerSync == null) return;
+        scannerSync.ResetSession();
+        waitingForScanner = true;
+        HideContinueButton();
     }
 
     void Update()
@@ -96,10 +117,19 @@ public class ExperimentController : MonoBehaviour
 
         switch (currentStage)
         {
+            case Stage.Ready:
+                if (waitingForScanner && scannerSync.HasStarted)
+                {
+                    waitingForScanner = false;
+                    ShowContinueButton();
+                }
+                break;
+
             case Stage.BeginTrial:
                 HideContinueButton();
                 HideWeightSample();
                 HideHandModel();
+                RecordTime(0);
                 AdvanceStage();
                 break;
 
@@ -120,6 +150,8 @@ public class ExperimentController : MonoBehaviour
 
             case Stage.PresentWeight1:
             case Stage.PresentWeight2:
+                if (!holdingStage)
+                    RecordTime(currentStage == Stage.PresentWeight1 ? 1 : 2);
                 ShowHandModel();
                 PresentWeightSample();
                 HoldStage(WEIGHT_PRESENT_HOLD_SECONDS);
@@ -154,6 +186,8 @@ public class ExperimentController : MonoBehaviour
     {
         if (currentStage == Stage.Completed)
             Restart();
+        else if (waitingForScanner)
+            return;                     // Continue is ignored until the scanner has started
         else
             currentStage = (Stage)((int)currentStage + 1);
     }
@@ -161,13 +195,29 @@ public class ExperimentController : MonoBehaviour
     public void RespondWeight1()
     {
         experimentSequence[currentTrial, 2] = 1.0f;
+        RecordTime(3);
         currentStage = (Stage)((int)currentStage + 1);
     }
 
     public void RespondWeight2()
     {
         experimentSequence[currentTrial, 2] = 2.0f;
+        RecordTime(3);
         currentStage = (Stage)((int)currentStage + 1);
+    }
+
+    private void RecordTime(int column)
+    {
+        if (scannerSync == null || currentTrial >= numberOfTrials) return;
+        trialTimes[currentTrial, column] = scannerSync.Now();
+    }
+
+    private void ResetTrialTimes()
+    {
+        trialTimes = new float[numberOfTrials, TIME_COLUMNS];
+        for (int i = 0; i < numberOfTrials; i++)
+            for (int c = 0; c < TIME_COLUMNS; c++)
+                trialTimes[i, c] = TIME_UNSET;
     }
 
     private void PrepareWeightSample(float mass)
@@ -281,15 +331,37 @@ public class ExperimentController : MonoBehaviour
 
     private void ExportExperimentData()
     {
-        string filename = System.DateTime.Now.ToString("yyyyMMddHHmmss") + ".csv";
-        string path = Path.Combine(Application.persistentDataPath, filename);
+        string stamp = System.DateTime.Now.ToString("yyyyMMddHHmmss");
+        string path = Path.Combine(Application.persistentDataPath, stamp + ".csv");
         using (StreamWriter writer = new StreamWriter(path, true))
         {
+            if (scannerSync != null)
+                writer.WriteLine("weight1_kg, weight2_kg, response, trial_start_s, weight1_shown_s, weight2_shown_s, response_s");
+
             for (int i = 0; i < numberOfTrials; i++)
             {
-                writer.WriteLine(experimentSequence[i, 0] + ", " + experimentSequence[i, 1] + ", " + experimentSequence[i, 2]);
+                string line = experimentSequence[i, 0] + ", " + experimentSequence[i, 1] + ", " + experimentSequence[i, 2];
+                if (scannerSync != null)
+                {
+                    for (int c = 0; c < TIME_COLUMNS; c++)
+                        line += ", " + trialTimes[i, c].ToString("0.000");
+                }
+                writer.WriteLine(line);
             }
         }
+        Debug.Log("[Experiment] Trial data written to " + path);
+
+        if (scannerSync == null) return;
+
+        // Every scanner trigger, in session seconds (first trigger = 0), for volume alignment.
+        string triggerPath = Path.Combine(Application.persistentDataPath, stamp + "_triggers.csv");
+        using (StreamWriter writer = new StreamWriter(triggerPath, false))
+        {
+            writer.WriteLine("trigger_s");
+            foreach (float t in scannerSync.TriggerTimes)
+                writer.WriteLine(scannerSync.SessionTime(t).ToString("0.000"));
+        }
+        Debug.Log("[Experiment] " + scannerSync.TriggerTimes.Count + " scanner triggers written to " + triggerPath);
     }
 
     private void Restart()
@@ -299,5 +371,7 @@ public class ExperimentController : MonoBehaviour
         dataExported = false;
         experimentSequence = new float[numberOfTrials, DATA_COLUMNS];
         GenerateExperimentSequence();
+        ResetTrialTimes();
+        BeginWaitingForScanner();
     }
 }

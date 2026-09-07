@@ -52,16 +52,21 @@ Windows Standalone build.
       AudioListener are disabled (rig kept so OVRHand references stay valid); the
       DebugHUDCamera still overlays the screen-space HUD canvas at depth 1. All
       `sceneCamera` fields now point at `MRI Camera`. Fine-tune framing in the editor.
-- [ ] **Make the session sync with MRI scanner start trigger.** The interface forwards the
-      scanner's TR pulse as a keyboard character (`5` or `t`), which `ButtonBoxInput` already
-      logs. Hold the experiment in Ready until the first trigger arrives, record its
-      `Time.realtimeSinceStartup` as session t=0, and write trial/stage timestamps relative
-      to it into the exported CSV so behaviour can be aligned with the fMRI volumes.
+- [x] **Make the session sync with MRI scanner start trigger.** _Done 2026-09-07._
+      New `ScannerSync` (on the ExperimentController object, fed by
+      `ButtonBoxInput.TriggerReceived`). With `scannerSync` assigned on
+      `ExperimentController`, Ready hides Continue and shows "Waiting for the scanner to
+      start..." until the first trigger (t = 0); Continue then starts trial 1. The CSV
+      gains a header plus `trial_start_s, weight1_shown_s, weight2_shown_s, response_s`.
+      A `<stamp>_triggers.csv` lists every trigger in session seconds. Restart after
+      Completed resets the clock. Scenes without `scannerSync` (Exp on Quest) keep the
+      old 3-column, header-less CSV and start immediately.
 
 ### Housekeeping (after the above)
 
-- [ ] Add the MRI scene to Build Settings (first scene for the PC build) and/or a
-      `MainMenuController` entry.
+- [x] Add the MRI scene to Build Settings and a `MainMenuController` entry. _Done 2026-09-07:_
+      scene added after [Exp] in Build Settings; `LaunchMriScene()` plus an `M` key shortcut
+      enabled only on the Start Scene's controller. For a PC-only build, reorder so [MRI] is first.
 - [x] Remove the per-frame `Debug.Log` in `PlankHandTrackingScript.Update()`. _Done 2026-09-07:_ now behind a `logAngle` toggle (off by default); the hinge target is the signed angle via `Mathf.DeltaAngle`, and `TcpWristAngleSource` gained `invertAngle` / `angleOffsetDegrees` to match the OVR convention (flat = 0, experiment tilt = negative, wrapped to 0-360).
 - [ ] Decide whether `[Exp]` should go back to `OvrWristAngleSource` (it currently
       references the TCP source, so it will not track on Quest as is).

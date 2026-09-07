@@ -26726,6 +26726,7 @@ GameObject:
   - component: {fileID: 2011800079}
   - component: {fileID: 2011800078}
   - component: {fileID: 2011800083}
+  - component: {fileID: 2011800084}
   m_Layer: 0
   m_Name: ExperimentController
   m_TagString: Untagged
@@ -26754,6 +26755,7 @@ MonoBehaviour:
   continueButton: {fileID: 1717471666}
   weight1Button: {fileID: 1543856969}
   weight2Button: {fileID: 1076539437}
+  scannerSync: {fileID: 2011800084}
 --- !u!65 &2011800079
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -29318,3 +29320,17 @@ MonoBehaviour:
   experiment: {fileID: 2011800078}
   logTriggers: 1
   logPresses: 1
+--- !u!114 &2011800084
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2011800077}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0fff658d64054f749c2ca40efd87c13e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  buttonBox: {fileID: 2011800083}
+  logStatus: 1

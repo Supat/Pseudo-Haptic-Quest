@@ -23,7 +23,9 @@ public class ExperimentMessageTextMeshBehavior : MonoBehaviour
                 messageText.text = "Completed";
                 break;
             case ExperimentController.Stage.Ready:
-                messageText.text = "Press 'Continue' when you are ready";
+                messageText.text = controller.IsWaitingForScanner
+                    ? "Waiting for the scanner to start..."
+                    : "Press 'Continue' when you are ready";
                 break;
             case ExperimentController.Stage.PrepareWeight1:
             case ExperimentController.Stage.PrepareWeight2:
