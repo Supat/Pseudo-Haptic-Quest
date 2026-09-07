@@ -62,6 +62,6 @@ Windows Standalone build.
 
 - [ ] Add the MRI scene to Build Settings (first scene for the PC build) and/or a
       `MainMenuController` entry.
-- [ ] Remove the per-frame `Debug.Log` in `PlankHandTrackingScript.Update()`.
+- [x] Remove the per-frame `Debug.Log` in `PlankHandTrackingScript.Update()`. _Done 2026-09-07:_ now behind a `logAngle` toggle (off by default); the hinge target is the signed angle via `Mathf.DeltaAngle`, and `TcpWristAngleSource` gained `invertAngle` / `angleOffsetDegrees` to match the OVR convention (flat = 0, experiment tilt = negative, wrapped to 0-360).
 - [ ] Decide whether `[Exp]` should go back to `OvrWristAngleSource` (it currently
       references the TCP source, so it will not track on Quest as is).

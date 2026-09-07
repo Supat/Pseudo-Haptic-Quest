@@ -2,13 +2,13 @@ using UnityEngine;
 
 public class PlankHandTrackingScript : MonoBehaviour
 {
-    private const float ANGLE_OFFSET = 360.0f;
-
     [SerializeField] private Camera sceneCamera;
     [SerializeField] private OVRHand leftHand;
     [SerializeField] private WristAngleSource wristSource;
     [SerializeField] private GameObject palm;
     [SerializeField] private GameObject pivot;
+    [Tooltip("Log the hinge target angle every frame. For debugging the wrist feed.")]
+    [SerializeField] private bool logAngle = false;
 
     private bool isIndexFingerPinching;
     private Vector3 originalPos;
@@ -54,8 +54,11 @@ public class PlankHandTrackingScript : MonoBehaviour
         {
             if (!isIndexFingerPinching || !pinchResetEnabled)
             {
-                float relativeAngle = wristSource.WristAngleX;
-                Debug.Log($"[Plank] relativeAngle = {relativeAngle:0.0}");
+                // Sources report a [0, 360) euler x; the hinge spring wants a plain
+                // signed angle, so map 332 -> -28 rather than winding a full turn.
+                float relativeAngle = Mathf.DeltaAngle(0f, wristSource.WristAngleX);
+                if (logAngle)
+                    Debug.Log($"[Plank] hinge target = {relativeAngle:0.0}");
                 JointSpring spring = hingeJoint.spring;
                 spring.targetPosition = relativeAngle;
                 hingeJoint.spring = spring;

@@ -27,6 +27,12 @@ public class TcpWristAngleSource : WristAngleSource
     [Tooltip("Which wrist entry in the JSON frame to read (\"left\" or \"right\").")]
     [SerializeField] private string side = "right";
 
+    [Header("Angle convention")]
+    [Tooltip("Flip the sign of the incoming angle. The Quest (OVR) convention is: palm flat = 0, the experiment's tilt = NEGATIVE degrees (reads ~332 after wrapping). Enable this if the tracker reports that tilt as a positive number.")]
+    [SerializeField] private bool invertAngle = false;
+    [Tooltip("Degrees added after inversion, to move the tracker's zero point to the palm-flat pose.")]
+    [SerializeField] private float angleOffsetDegrees = 0f;
+
     [Header("Timing")]
     [Tooltip("Seconds without a fresh sample before IsTracked reports false.")]
     [SerializeField] private float trackingTimeoutSeconds = 0.5f;
@@ -65,9 +71,16 @@ public class TcpWristAngleSource : WristAngleSource
         }
     }
 
-    // Convert the incoming angle into Unity's Euler convention so consumers see
-    // the same normalized [0, 360) x value that OVRSkeleton.eulerAngles.x reports.
-    public override float WristAngleX => Quaternion.Euler(latestAngle, 0f, 0f).eulerAngles.x;
+    // Convert the incoming angle into the OVR convention consumers expect:
+    // optional sign flip and zero-point offset, then wrapped to [0, 360) like
+    // OVRSkeleton's transform.rotation.eulerAngles.x.
+    public override float WristAngleX => ConvertToOvrConvention(latestAngle);
+
+    private float ConvertToOvrConvention(float rawDegrees)
+    {
+        float signed = invertAngle ? -rawDegrees : rawDegrees;
+        return Mathf.Repeat(signed + angleOffsetDegrees, 360f);
+    }
 
     void OnEnable()
     {
@@ -79,7 +92,7 @@ public class TcpWristAngleSource : WristAngleSource
     void Update()
     {
         if (logAngle)
-            Debug.Log($"{LogTag} {side} angle = {WristAngleX:0.0}  (tracked: {IsTracked})");
+            Debug.Log($"{LogTag} {side} raw = {latestAngle:0.0}  converted = {WristAngleX:0.0}  (tracked: {IsTracked})");
     }
 
     void OnDisable()

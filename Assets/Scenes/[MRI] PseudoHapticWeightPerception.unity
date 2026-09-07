@@ -27623,6 +27623,8 @@ MonoBehaviour:
   host: 127.0.0.1
   port: 5555
   side: right
+  invertAngle: 1
+  angleOffsetDegrees: 0
   trackingTimeoutSeconds: 0.5
   reconnectDelaySeconds: 1
   logStatus: 1
