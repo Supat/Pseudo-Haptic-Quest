@@ -68,5 +68,6 @@ Windows Standalone build.
       scene added after [Exp] in Build Settings; `LaunchMriScene()` plus an `M` key shortcut
       enabled only on the Start Scene's controller. For a PC-only build, reorder so [MRI] is first.
 - [x] Remove the per-frame `Debug.Log` in `PlankHandTrackingScript.Update()`. _Done 2026-09-07:_ now behind a `logAngle` toggle (off by default); the hinge target is the signed angle via `Mathf.DeltaAngle`, and `TcpWristAngleSource` gained `invertAngle` / `angleOffsetDegrees` to match the OVR convention (flat = 0, experiment tilt = negative, wrapped to 0-360).
-- [ ] Decide whether `[Exp]` should go back to `OvrWristAngleSource` (it currently
-      references the TCP source, so it will not track on Quest as is).
+- [x] `[Exp]` switched back to `OvrWristAngleSource` (2026-09-07): the same component slot now
+      holds the OVR source wired to the right OVRHand/OVRSkeleton, so Quest hand tracking drives
+      that scene again. `[Demo]` still uses the TCP source.

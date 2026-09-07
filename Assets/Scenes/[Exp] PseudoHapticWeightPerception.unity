@@ -19912,6 +19912,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb7623a8f0b49cf4dbaa40aea4d4be64, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &1539071597 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 114567484643301796, guid: 835e735ca71bf78459fb2cababd74112, type: 3}
+  m_PrefabInstance: {fileID: 1539071585}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2609c54f376cffc4da1ab9401cc1a36f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1543698300
 GameObject:
   m_ObjectHideFlags: 0
@@ -27600,7 +27611,7 @@ GameObject:
   - component: {fileID: 2049091475}
   - component: {fileID: 2049091474}
   m_Layer: 0
-  m_Name: TCPWristAngleSource
+  m_Name: OVRWristAngleSource
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -27615,17 +27626,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 2049091473}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 774bd953c54394a1093d46b18ae2018b, type: 3}
+  m_Script: {fileID: 11500000, guid: 91e5a647550944bc6af3b4176aab4274, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  host: 192.168.200.141
-  port: 5555
-  side: right
-  trackingTimeoutSeconds: 0.5
-  reconnectDelaySeconds: 1
-  logStatus: 1
-  logAngle: 1
-  logRawFrames: 1
+  rightHand: {fileID: 1539071592}
+  rightSkeleton: {fileID: 1539071597}
 --- !u!65 &2049091475
 BoxCollider:
   m_ObjectHideFlags: 0
