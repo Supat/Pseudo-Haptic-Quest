@@ -20,10 +20,11 @@ Developed at **Koike Laboratory, ISCT**.
 
 | Scene | Description |
 |---|---|
-| **Start Scene** | Main menu — launches the demo or experiment scene. Press **M** to launch the MRI scene |
+| **Start Scene** | Main menu — launches the demo or experiment scene. Press **M** to launch the MRI scene, **F** for MRI_Full |
 | **[Demo] PseudoHapticWeightPerception** | Free-play sandbox with a variable-mass cube on a plank hand. Cycle through mass variation modes and explore the pseudo-haptic effect |
 | **[Exp] PseudoHapticWeightPerception** | Two-alternative forced choice (2AFC) experiment comparing a control weight against varying experimental weights. Exports trial data on completion |
-| **[MRI] PseudoHapticWeightPerception** | The same experiment for the flat-screen MRI setup: TCP wrist feed, button-box input, fixed camera, scanner-trigger sync |
+| **[MRI] PseudoHapticWeightPerception** | The same experiment for the flat-screen MRI setup: TCP wrist feed, button-box input, fixed camera, scanner-trigger sync |. Wrist-pose checks are off; each weight appears after a fixed delay |
+| **[MRI_Full] PseudoHapticWeightPerception** | Same as [MRI] but with the wrist-level and flex checks enabled, as in the Quest experiment. Press **F** in the Start Scene |
 
 ## How It Works
 
@@ -54,11 +55,24 @@ Pinch-to-reset is disabled during the experiment to prevent interference with th
 
 ### Wrist angle feed
 
-Unity is the TCP **client**: the MRI scene dials `127.0.0.1:5555` (editable on the `TCPWristAngleSource` object) and reads newline-delimited JSON frames:
+Unity is the TCP **client**: the MRI scene dials the tracker (default `127.0.0.1:5555`) and reads newline-delimited JSON frames:
 
 ```json
 {"frame": 42, "t": 1718638655.12, "wrists": [{"side": "right", "angle_deg": -28.0}]}
 ```
+
+**Configuring the address without rebuilding.** At launch the source looks for `wrist_tracker.cfg`, first next to the executable (the project root in the editor), then in the persistent data folder. If neither exists it writes a template there with the current values. A sample is in `doc/wrist_tracker.cfg`:
+
+```
+host=127.0.0.1
+port=5555
+side=right
+invert_angle=1
+angle_offset_deg=0
+tracking_timeout_s=0.5
+```
+
+The Console reports which file was loaded and the resulting settings. Values not in the file keep their Inspector defaults.
 
 `angle_deg` is degrees from palm-flat. The Quest convention is that the experiment's tilt is **negative**; if the tracker reports it as positive, enable `invertAngle` on the source, and use `angleOffsetDegrees` to move the zero point. With angle logging on, the Console prints the raw and converted values so the two can be checked in Play Mode (flat ≈ 0, tilt ≈ 330--333 after conversion).
 
@@ -80,11 +94,11 @@ Key lists are editable on the `ButtonBoxInput` component. The Unity window must 
 1. The scene starts with "Waiting for the scanner to start...". Continue is hidden.
 2. The first trigger key defines session time zero and reveals Continue.
 3. Continue starts trial 1. Trials proceed as in the experiment protocol.
-4. After the last trial two files are written and their paths printed to the Console. Continue restarts and waits for a fresh first trigger.
+4. Data is streamed to disk from the first trigger onwards, so an aborted run keeps what was recorded. After the last trial the files are closed and their paths printed to the Console. Continue restarts and waits for a fresh first trigger.
 
 ### Data files
 
-Written to Unity's persistent data path — on Windows `C:\Users\<user>\AppData\LocalLow\Koike Laboratory ISCT\Virtual Weight Perception\`, on macOS `~/Library/Application Support/Koike Laboratory ISCT/Virtual Weight Perception/`.
+Files are opened when the session starts (the first scanner trigger) and named by that time; rows are appended as events happen and the wrist file is flushed about once a second, so stopping early leaves complete files up to that point. An in-progress trial is written with `response` 0 on shutdown. Written to Unity's persistent data path — on Windows `C:\Users\<user>\AppData\LocalLow\Koike Laboratory ISCT\Virtual Weight Perception\`, on macOS `~/Library/Application Support/Koike Laboratory ISCT/Virtual Weight Perception/`.
 
 - `<yyyyMMddHHmmss>.csv` — one row per trial:
   `weight1_kg, weight2_kg, response, trial_start_s, weight1_shown_s, weight2_shown_s, response_s`

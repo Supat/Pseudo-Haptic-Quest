@@ -17,6 +17,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/[MRI] PseudoHapticWeightPerception.unity
     guid: 05a4dcd6e9eae4859a172ba9d6b81666
+  - enabled: 1
+    path: Assets/Scenes/[MRI_Full] PseudoHapticWeightPerception.unity
+    guid: 0c53adb1c846e490ba101f410d0db63c
   m_configObjects:
     Unity.XR.Oculus.Settings: {fileID: 11400000, guid: 77aff41cff5b2403da71ecb7031f88e6, type: 2}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 7bd4b9259dfc94c61b9c55aa974f809a, type: 2}

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.IO;
 using UnityEngine;
 
 public class ExperimentController : MonoBehaviour
@@ -61,21 +60,14 @@ public class ExperimentController : MonoBehaviour
     private float[,] experimentSequence;
     private float[,] trialTimes;
     private bool waitingForScanner;
-    private readonly List<WristSample> wristLog = new List<WristSample>();
-
-    // One wrist reading per frame, recorded from the first scanner trigger onwards.
-    private struct WristSample
-    {
-        public float time;        // session seconds
-        public bool tracked;
-        public float wristX;      // source value, OVR convention [0, 360)
-        public float tilt;        // signed tilt, experiment convention (flex = positive)
-        public int trial;
-        public Stage stage;
-    }
     private float stageHoldStartTime;
     private bool holdingStage;
-    private bool dataExported;
+
+    // Streams trial / trigger / wrist rows to disk as they happen. Opened at
+    // session start (Start()/Restart(), or the first scanner trigger when
+    // synced), closed after the last trial or when the scene shuts down.
+    private SessionLogger logger;
+    private int triggersLogged;
 
     void Start()
     {
@@ -98,7 +90,18 @@ public class ExperimentController : MonoBehaviour
         BeginWaitingForScanner();
 
         stageHoldStartTime = Time.realtimeSinceStartup;
-        dataExported = false;
+        if (scannerSync == null)
+            OpenLogger();
+    }
+
+    void OnDestroy()
+    {
+        CloseLogger(true);
+    }
+
+    void OnApplicationQuit()
+    {
+        CloseLogger(true);
     }
 
     /// <summary>True while the session is waiting for the scanner's first trigger (Continue is hidden).</summary>
@@ -121,15 +124,13 @@ public class ExperimentController : MonoBehaviour
             wristAngle = (wristSource.WristAngleX - 360) * -1;
         }
 
-        RecordWristSample();
+        LogTriggers();
+        LogWristSample();
+        logger?.FlushIfDue();
 
         if (currentTrial >= numberOfTrials)
         {
-            if (!dataExported)
-            {
-                ExportExperimentData();
-                dataExported = true;
-            }
+            CloseLogger(false);
             currentStage = Stage.Completed;
             return;
         }
@@ -140,6 +141,7 @@ public class ExperimentController : MonoBehaviour
                 if (waitingForScanner && scannerSync.HasStarted)
                 {
                     waitingForScanner = false;
+                    OpenLogger();
                     ShowContinueButton();
                 }
                 break;
@@ -193,6 +195,7 @@ public class ExperimentController : MonoBehaviour
 
             case Stage.RecordResponse:
                 HideResponseButtons();
+                LogTrial(currentTrial);
                 AdvanceTrial();
                 break;
         }
@@ -227,19 +230,56 @@ public class ExperimentController : MonoBehaviour
         currentStage = (Stage)((int)currentStage + 1);
     }
 
-    private void RecordWristSample()
+    // ---- session logging -------------------------------------------------
+
+    private void OpenLogger()
     {
-        if (scannerSync == null || !scannerSync.HasStarted) return;
-        float x = wristSource.WristAngleX;
-        wristLog.Add(new WristSample
+        CloseLogger(false);
+        logger = new SessionLogger(scannerSync != null);
+        triggersLogged = 0;
+    }
+
+    // Write the in-progress trial (if any) when shutting down, then close the files.
+    private void CloseLogger(bool shuttingDown)
+    {
+        if (logger == null) return;
+        if (shuttingDown && currentTrial < numberOfTrials && currentStage >= Stage.PrepareWeight1)
+            LogTrial(currentTrial);
+        logger.Dispose();
+        logger = null;
+    }
+
+    private void LogTrial(int trial)
+    {
+        if (logger == null) return;
+        float[] times = null;
+        if (scannerSync != null)
         {
-            time = scannerSync.Now(),
-            tracked = wristSource.IsTracked,
-            wristX = x,
-            tilt = -Mathf.DeltaAngle(0f, x),
-            trial = currentTrial,
-            stage = currentStage
-        });
+            times = new float[TIME_COLUMNS];
+            for (int c = 0; c < TIME_COLUMNS; c++)
+                times[c] = trialTimes[trial, c];
+        }
+        logger.WriteTrial(experimentSequence[trial, 0], experimentSequence[trial, 1], experimentSequence[trial, 2], times);
+    }
+
+    // Every scanner trigger, in session seconds (first trigger = 0), for volume alignment.
+    private void LogTriggers()
+    {
+        if (logger == null || scannerSync == null) return;
+        IReadOnlyList<float> triggers = scannerSync.TriggerTimes;
+        while (triggersLogged < triggers.Count)
+        {
+            logger.WriteTrigger(scannerSync.SessionTime(triggers[triggersLogged]));
+            triggersLogged++;
+        }
+    }
+
+    // One wrist reading per frame from the first scanner trigger onwards.
+    private void LogWristSample()
+    {
+        if (logger == null || scannerSync == null || !scannerSync.HasStarted) return;
+        float x = wristSource.WristAngleX;
+        logger.WriteWrist(scannerSync.Now(), wristSource.IsTracked, x, -Mathf.DeltaAngle(0f, x), currentTrial, (int)currentStage);
     }
 
     private void RecordTime(int column)
@@ -365,64 +405,15 @@ public class ExperimentController : MonoBehaviour
         }
     }
 
-    private void ExportExperimentData()
-    {
-        string stamp = System.DateTime.Now.ToString("yyyyMMddHHmmss");
-        string path = Path.Combine(Application.persistentDataPath, stamp + ".csv");
-        using (StreamWriter writer = new StreamWriter(path, true))
-        {
-            if (scannerSync != null)
-                writer.WriteLine("weight1_kg, weight2_kg, response, trial_start_s, weight1_shown_s, weight2_shown_s, response_s");
-
-            for (int i = 0; i < numberOfTrials; i++)
-            {
-                string line = experimentSequence[i, 0] + ", " + experimentSequence[i, 1] + ", " + experimentSequence[i, 2];
-                if (scannerSync != null)
-                {
-                    for (int c = 0; c < TIME_COLUMNS; c++)
-                        line += ", " + trialTimes[i, c].ToString("0.000");
-                }
-                writer.WriteLine(line);
-            }
-        }
-        Debug.Log("[Experiment] Trial data written to " + path);
-
-        if (scannerSync == null) return;
-
-        // Every scanner trigger, in session seconds (first trigger = 0), for volume alignment.
-        string triggerPath = Path.Combine(Application.persistentDataPath, stamp + "_triggers.csv");
-        using (StreamWriter writer = new StreamWriter(triggerPath, false))
-        {
-            writer.WriteLine("trigger_s");
-            foreach (float t in scannerSync.TriggerTimes)
-                writer.WriteLine(scannerSync.SessionTime(t).ToString("0.000"));
-        }
-        Debug.Log("[Experiment] " + scannerSync.TriggerTimes.Count + " scanner triggers written to " + triggerPath);
-
-        // Per-frame wrist angle from the first trigger onwards.
-        string wristPath = Path.Combine(Application.persistentDataPath, stamp + "_wrist.csv");
-        using (StreamWriter writer = new StreamWriter(wristPath, false))
-        {
-            writer.WriteLine("t_s, tracked, wrist_x_deg, tilt_deg, trial, stage");
-            foreach (WristSample w in wristLog)
-            {
-                writer.WriteLine(w.time.ToString("0.000") + ", " + (w.tracked ? 1 : 0) + ", "
-                    + w.wristX.ToString("0.00") + ", " + w.tilt.ToString("0.00") + ", "
-                    + w.trial + ", " + (int)w.stage);
-            }
-        }
-        Debug.Log("[Experiment] " + wristLog.Count + " wrist samples written to " + wristPath);
-    }
-
     private void Restart()
     {
         currentTrial = 0;
         currentStage = Stage.Ready;
-        dataExported = false;
         experimentSequence = new float[numberOfTrials, DATA_COLUMNS];
         GenerateExperimentSequence();
         ResetTrialTimes();
-        wristLog.Clear();
         BeginWaitingForScanner();
+        if (scannerSync == null)
+            OpenLogger();
     }
 }

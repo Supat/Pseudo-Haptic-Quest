@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Net.Sockets;
 using System.Threading;
@@ -18,9 +19,21 @@ using UnityEngine;
 /// when no fresh sample has arrived within <see cref="trackingTimeoutSeconds"/>,
 /// mirroring OVRHand.IsTracked so the experiment's stage gating behaves the same
 /// way when the feed drops. Use this source in the flat-screen Windows scene.
+///
+/// At launch the connection and angle settings can be overridden by a plain
+/// key=value file (see <see cref="configFileName"/>), looked for next to the
+/// executable (the project root in the editor) and then in
+/// Application.persistentDataPath, so the address can be changed on the
+/// stimulus PC without rebuilding. If neither exists, a commented template is
+/// written to persistentDataPath.
 /// </summary>
 public class TcpWristAngleSource : WristAngleSource
 {
+    [Header("Config file")]
+    [Tooltip("Read host/port/side/invert_angle/angle_offset_deg/tracking_timeout_s from this file at launch, if it exists. Looked for next to the executable (project root in the editor), then in Application.persistentDataPath.")]
+    [SerializeField] private bool loadConfigFile = true;
+    [SerializeField] private string configFileName = "wrist_tracker.cfg";
+
     [Header("Connection")]
     [SerializeField] private string host = "127.0.0.1";
     [SerializeField] private int port = 5005;
@@ -80,6 +93,113 @@ public class TcpWristAngleSource : WristAngleSource
     {
         float signed = invertAngle ? -rawDegrees : rawDegrees;
         return Mathf.Repeat(signed + angleOffsetDegrees, 360f);
+    }
+
+    void Awake()
+    {
+        if (loadConfigFile)
+            LoadConfigFile();
+    }
+
+    // ---- config file ------------------------------------------------------
+
+    private void LoadConfigFile()
+    {
+        string path = FindConfigFile();
+        if (path == null)
+        {
+            string template = WriteTemplateConfig();
+            Log($"No {configFileName} found; using Inspector values ({host}:{port}). Template written to {template}");
+            return;
+        }
+
+        int applied = 0;
+        foreach (string raw in File.ReadAllLines(path))
+        {
+            string line = raw.Trim();
+            if (line.Length == 0 || line.StartsWith("#") || line.StartsWith(";")) continue;
+            int eq = line.IndexOf('=');
+            if (eq <= 0) continue;
+            string key = line.Substring(0, eq).Trim().ToLowerInvariant();
+            string value = line.Substring(eq + 1).Trim();
+            if (ApplyConfig(key, value)) applied++;
+            else LogWarning($"Unknown or invalid line in {path}: \"{raw}\"");
+        }
+        Log($"Loaded {applied} setting(s) from {path}: {host}:{port} side={side} invert={invertAngle} offset={angleOffsetDegrees} timeout={trackingTimeoutSeconds}s");
+    }
+
+    private bool ApplyConfig(string key, string value)
+    {
+        CultureInfo inv = CultureInfo.InvariantCulture;
+        switch (key)
+        {
+            case "host": host = value; return value.Length > 0;
+            case "port": return int.TryParse(value, NumberStyles.Integer, inv, out port);
+            case "side": side = value; return value.Length > 0;
+            case "invert_angle": return TryParseBool(value, out invertAngle);
+            case "angle_offset_deg": return float.TryParse(value, NumberStyles.Float, inv, out angleOffsetDegrees);
+            case "tracking_timeout_s": return float.TryParse(value, NumberStyles.Float, inv, out trackingTimeoutSeconds);
+            default: return false;
+        }
+    }
+
+    private static bool TryParseBool(string value, out bool result)
+    {
+        switch (value.ToLowerInvariant())
+        {
+            case "1": case "true": case "yes": case "on": result = true; return true;
+            case "0": case "false": case "no": case "off": result = false; return true;
+            default: result = false; return false;
+        }
+    }
+
+    // Candidate locations, first match wins.
+    private string FindConfigFile()
+    {
+        foreach (string dir in ConfigDirectories())
+        {
+            string candidate = Path.Combine(dir, configFileName);
+            if (File.Exists(candidate)) return candidate;
+        }
+        return null;
+    }
+
+    private static string[] ConfigDirectories()
+    {
+        // Next to the executable (Windows build) / the project root (editor), then the per-user data folder.
+        string exeDir = null;
+        try { exeDir = Directory.GetParent(Application.dataPath)?.FullName; } catch { /* unusual platform */ }
+        return exeDir != null
+            ? new[] { exeDir, Application.persistentDataPath }
+            : new[] { Application.persistentDataPath };
+    }
+
+    private string WriteTemplateConfig()
+    {
+        string path = Path.Combine(Application.persistentDataPath, configFileName);
+        try
+        {
+            if (!File.Exists(path))
+            {
+                CultureInfo inv = CultureInfo.InvariantCulture;
+                File.WriteAllLines(path, new[]
+                {
+                    "# Wrist tracker TCP feed. Read at launch by TcpWristAngleSource.",
+                    "# Place this file next to the executable or leave it here. Lines starting with # are ignored.",
+                    "host=" + host,
+                    "port=" + port.ToString(inv),
+                    "side=" + side,
+                    "invert_angle=" + (invertAngle ? "1" : "0"),
+                    "angle_offset_deg=" + angleOffsetDegrees.ToString(inv),
+                    "tracking_timeout_s=" + trackingTimeoutSeconds.ToString(inv),
+                });
+            }
+        }
+        catch (Exception e)
+        {
+            LogWarning($"Could not write template config to {path}: {e.Message}");
+        }
+        return path;
     }
 
     void OnEnable()
