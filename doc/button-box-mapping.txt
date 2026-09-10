@@ -1,0 +1,36 @@
+MRI scene - button box mapping
+==============================
+
+Interface mode: HID KEY 12345 or HID KEY BYGRT (Current Designs 905 / 932 / Birch).
+Both key sets are accepted at the same time. Do not use the "NO T" / "NO 5"
+modes, as they suppress the scanner trigger that starts the session.
+
+Button            Key sent (12345 / BYGRT)   Action
+----------------  -------------------------  ------------------------------
+1                 1  /  b                    Weight 1 felt heavier
+2                 2  /  y                    Weight 2 felt heavier
+3                 3  /  g                    Continue
+4                 4  /  r                    Continue
+Scanner trigger   5  /  t                    Session clock only, no action
+Experimenter      Space                      Continue
+
+When presses are accepted
+-------------------------
+Weight 1 / 2 : only in the Respond stage.
+Continue     : in Ready (after the scanner's first trigger) and in Completed.
+Anything else is logged to the Console with a [ButtonBox] prefix and ignored.
+
+Session flow
+------------
+1. Scene starts with "Waiting for the scanner to start...". Continue is hidden.
+2. First trigger key = session time zero; Continue appears.
+3. Continue starts trial 1. Ten trials, one response each. Each weight is shown
+   after a 1 s pause plus a 3 s delay; there is no wrist-pose check in the MRI scene.
+4. After trial 10 the CSV files are written and Continue restarts the session.
+
+Setup checks
+------------
+- Plug the button box into the interface before powering the interface on.
+- Test in Notepad: buttons should type 1234 or bygr; a scanner pulse types 5 or t.
+- The Unity window must have keyboard focus.
+- Key lists can be changed on the ButtonBoxInput component in the MRI scene.

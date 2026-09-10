@@ -26756,6 +26756,8 @@ MonoBehaviour:
   weight1Button: {fileID: 1543856969}
   weight2Button: {fileID: 1076539437}
   scannerSync: {fileID: 2011800084}
+  requireWristPose: 0
+  preShowDelaySeconds: 3
 --- !u!65 &2011800079
 BoxCollider:
   m_ObjectHideFlags: 0

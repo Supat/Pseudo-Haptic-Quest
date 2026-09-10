@@ -45,6 +45,11 @@ public class ExperimentController : MonoBehaviour
     [Header("Scanner sync (optional)")]
     [Tooltip("When assigned, the scene waits for the scanner's first trigger (session t = 0) before showing Continue; the exported CSV then carries timestamps relative to that trigger.")]
     [SerializeField] private ScannerSync scannerSync;
+    [Header("Wrist gating")]
+    [Tooltip("Require the wrist to be level for the hold period and then flexed into the 27-30 degree window before each weight is shown. Off in the MRI scene: the hold simply elapses and the tilt stage is skipped.")]
+    [SerializeField] private bool requireWristPose = true;
+    [Tooltip("Only when Require Wrist Pose is off: extra seconds to wait in the tilt stage (after the 1 s level pause) before the hand and cube are shown.")]
+    [SerializeField] private float preShowDelaySeconds = 0f;
 
     private PlankHandTrackingScript handScript;
     private VariableMassObjectBehavior cubeBehavior;
@@ -56,6 +61,18 @@ public class ExperimentController : MonoBehaviour
     private float[,] experimentSequence;
     private float[,] trialTimes;
     private bool waitingForScanner;
+    private readonly List<WristSample> wristLog = new List<WristSample>();
+
+    // One wrist reading per frame, recorded from the first scanner trigger onwards.
+    private struct WristSample
+    {
+        public float time;        // session seconds
+        public bool tracked;
+        public float wristX;      // source value, OVR convention [0, 360)
+        public float tilt;        // signed tilt, experiment convention (flex = positive)
+        public int trial;
+        public Stage stage;
+    }
     private float stageHoldStartTime;
     private bool holdingStage;
     private bool dataExported;
@@ -104,6 +121,8 @@ public class ExperimentController : MonoBehaviour
             wristAngle = (wristSource.WristAngleX - 360) * -1;
         }
 
+        RecordWristSample();
+
         if (currentTrial >= numberOfTrials)
         {
             if (!dataExported)
@@ -138,13 +157,15 @@ public class ExperimentController : MonoBehaviour
                 int weightIndex = (currentStage == Stage.PrepareWeight1) ? 0 : 1;
                 PrepareWeightSample(experimentSequence[currentTrial, weightIndex]);
                 HoldStage(WRIST_LEVEL_HOLD_SECONDS);
-                if (!IsWristLevel(wristAngle))
+                if (requireWristPose && !IsWristLevel(wristAngle))
                     ResetHoldStage();
                 break;
 
             case Stage.WaitForTilt1:
             case Stage.WaitForTilt2:
-                if (wristAngle >= MIN_PALM_ANGLE && wristAngle <= MAX_PALM_ANGLE)
+                if (!requireWristPose)
+                    HoldStage(preShowDelaySeconds);
+                else if (wristAngle >= MIN_PALM_ANGLE && wristAngle <= MAX_PALM_ANGLE)
                     AdvanceStage();
                 break;
 
@@ -204,6 +225,21 @@ public class ExperimentController : MonoBehaviour
         experimentSequence[currentTrial, 2] = 2.0f;
         RecordTime(3);
         currentStage = (Stage)((int)currentStage + 1);
+    }
+
+    private void RecordWristSample()
+    {
+        if (scannerSync == null || !scannerSync.HasStarted) return;
+        float x = wristSource.WristAngleX;
+        wristLog.Add(new WristSample
+        {
+            time = scannerSync.Now(),
+            tracked = wristSource.IsTracked,
+            wristX = x,
+            tilt = -Mathf.DeltaAngle(0f, x),
+            trial = currentTrial,
+            stage = currentStage
+        });
     }
 
     private void RecordTime(int column)
@@ -362,6 +398,20 @@ public class ExperimentController : MonoBehaviour
                 writer.WriteLine(scannerSync.SessionTime(t).ToString("0.000"));
         }
         Debug.Log("[Experiment] " + scannerSync.TriggerTimes.Count + " scanner triggers written to " + triggerPath);
+
+        // Per-frame wrist angle from the first trigger onwards.
+        string wristPath = Path.Combine(Application.persistentDataPath, stamp + "_wrist.csv");
+        using (StreamWriter writer = new StreamWriter(wristPath, false))
+        {
+            writer.WriteLine("t_s, tracked, wrist_x_deg, tilt_deg, trial, stage");
+            foreach (WristSample w in wristLog)
+            {
+                writer.WriteLine(w.time.ToString("0.000") + ", " + (w.tracked ? 1 : 0) + ", "
+                    + w.wristX.ToString("0.00") + ", " + w.tilt.ToString("0.00") + ", "
+                    + w.trial + ", " + (int)w.stage);
+            }
+        }
+        Debug.Log("[Experiment] " + wristLog.Count + " wrist samples written to " + wristPath);
     }
 
     private void Restart()
@@ -372,6 +422,7 @@ public class ExperimentController : MonoBehaviour
         experimentSequence = new float[numberOfTrials, DATA_COLUMNS];
         GenerateExperimentSequence();
         ResetTrialTimes();
+        wristLog.Clear();
         BeginWaitingForScanner();
     }
 }
