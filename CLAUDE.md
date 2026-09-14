@@ -21,6 +21,7 @@ Scenes in `Assets/Scenes/` (all registered in Build Settings):
 - `[Exp] PseudoHapticWeightPerception.unity` — the user study / experiment scene driven by `ExperimentController` (Quest, `OvrWristAngleSource`).
 - `[MRI] PseudoHapticWeightPerception.unity` — copy of the Exp scene for the flat-screen PC build: `TcpWristAngleSource`, `ButtonBoxInput`, `ScannerSync`, a fixed `MRI Camera` (the rig's eye camera is disabled but the OVRCameraRig stays so OVRHand references remain valid).
 - `[MRI_Full] PseudoHapticWeightPerception.unity` — identical to [MRI] except `requireWristPose` is on (level hold + 27–30° flex gating, no pre-show delay). Start Scene shortcut **F**.
+- Both MRI scenes carry `Fixation Text (TMP)` and `Raise Wrist Text (TMP)` under the canvas Panel, shown by `ExperimentMessageTextMeshBehavior` during the level and flex prompts respectively (see below).
 - `SampleScene.unity` — legacy/starter scene.
 
 ## Core architecture
@@ -51,7 +52,7 @@ The pseudo-haptic illusion is produced by MonoBehaviours in `Assets/Scripts/` th
 
 5. **`ScannerSync`** (MRI scene) — subscribes to `TriggerReceived`; first trigger since `ResetSession()` is t = 0, all triggers kept. `Now()` / `SessionTime()` give session seconds (−1 before start). `RegisterTrigger()` lets other trigger paths feed the same clock.
 
-`ModelHandAnimationScript` and `HandTrackingScript` belong to hand visuals that are inactive in the current scenes (the visible "Right Male Hand_Medium" is a static mesh parented under the Palm, so it tilts with the plank); `ExperimentMessageTextMeshBehavior` / `MassVariableModeTextMeshBehavior` are small TMP helpers that poll the controllers to display state.
+`ModelHandAnimationScript` and `HandTrackingScript` belong to hand visuals that are inactive in the current scenes (the visible "Right Male Hand_Medium" is a static mesh parented under the Palm, so it tilts with the plank); `ExperimentMessageTextMeshBehavior` / `MassVariableModeTextMeshBehavior` are small TMP helpers that poll the controllers to display state. The experiment message helper also owns two optional stage-cue fields, `fixationObject` and `raiseObject`: the first is active only while the message reads "Level and relax your wrist" (PrepareWeight stages), the second only while it reads "Slowly flex your wrist up without moving your arm" (WaitForTilt stages), and both are hidden in every other stage, including at scene start. The [MRI] and [MRI_Full] scenes wire them to the `Fixation Text (TMP)` ("+") and `Raise Wrist Text (TMP)` ("↑") objects under the UI canvas's Panel; the [Exp] scene leaves them unassigned. If the message text for a stage changes, keep the cue toggles in the same `switch` case so they stay coupled.
 
 ## Conventions to be aware of
 

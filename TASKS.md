@@ -71,3 +71,11 @@ Windows Standalone build.
 - [x] `[Exp]` switched back to `OvrWristAngleSource` (2026-09-07): the same component slot now
       holds the OVR source wired to the right OVRHand/OVRSkeleton, so Quest hand tracking drives
       that scene again. `[Demo]` still uses the TCP source.
+- [x] **Fixation / raise-wrist cues in the MRI scenes.** _Done 2026-09-14._ The `Fixation Text (TMP)`
+      ("+") and `Raise Wrist Text (TMP)` ("↑") objects under the canvas Panel are driven by two new
+      optional fields on `ExperimentMessageTextMeshBehavior` (`fixationObject`, `raiseObject`):
+      the fixation cue is visible exactly while "Level and relax your wrist" is shown (PrepareWeight
+      stages) and the arrow exactly while "Slowly flex your wrist up without moving your arm" is
+      shown (WaitForTilt stages); both are hidden otherwise, including on the first frame. Wired in
+      [MRI] and [MRI_Full]; unassigned in [Exp]. Still to check in Play Mode: the two objects share
+      the same anchored position, so confirm the placement relative to the message text.
